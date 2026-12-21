@@ -1,28 +1,19 @@
 <h1 align="center">code-review-graph</h1>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329"
-     target="_blank"
-     rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/23329"
-         alt="tirth8205%2Fcode-review-graph | Trendshift"
-         width="250"
-         height="55" />
-  </a>
-</p>
-
-> **注意：** 本翻译对应较早的版本；基准测试数据和平台列表可能落后于[英文 README](README.md)。
-
-<p align="center">
-  <strong>不再浪费 token，让代码审查更智能。</strong>
+  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329" target="_blank" rel="noopener noreferrer">
+    <img src="https://trendshift.io/api/badge/repositories/23329" alt="tirth8205%2Fcode-review-graph | Trendshift" width="250" height="55" /></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh-CN.md">简体中文</a> |
-  <a href="README.ja-JP.md">日本語</a> |
-  <a href="README.ko-KR.md">한국어</a> |
-  <a href="README.hi-IN.md">हिन्दी</a>
+  <strong>本地代码知识图谱，通过 MCP 为 AI 编码工具提供精准的审查上下文。</strong>
+</p>
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.md">English</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.zh-CN.md">简体中文</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ja-JP.md">日本語</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ko-KR.md">한국어</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.hi-IN.md">हिन्दी</a>
 </p>
 
 <p align="center">
@@ -30,284 +21,207 @@
   <a href="https://pepy.tech/project/code-review-graph"><img src="https://img.shields.io/pepy/dt/code-review-graph?style=flat-square" alt="Downloads"></a>
   <a href="https://github.com/tirth8205/code-review-graph/stargazers"><img src="https://img.shields.io/github/stars/tirth8205/code-review-graph?style=flat-square" alt="Stars"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="MIT Licence"></a>
-  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg?style=flat-square" alt="Python 3.10+"></a>
+  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-blue.svg?style=flat-square" alt="Python 3.11+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-compatible-green.svg?style=flat-square" alt="MCP"></a>
   <a href="https://code-review-graph.com"><img src="https://img.shields.io/badge/website-code--review--graph.com-blue?style=flat-square" alt="Website"></a>
   <a href="https://discord.gg/3p58KXqGFN"><img src="https://img.shields.io/badge/discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md">使用说明</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md">命令</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md">常见问题</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md">故障排查</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FEATURES.md">新功能</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/CHANGELOG.md">更新日志</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md">GitHub Action</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md">基准测试</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/INDEX.md">全部文档</a>
+</p>
+
 <br>
 
-AI 编码工具在审查任务中可能会反复读取代码库的大量内容。`code-review-graph` 解决了这个问题。它使用 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) 构建代码的结构化映射，增量跟踪变更，并通过 [MCP](https://modelcontextprotocol.io/) 为 AI 助手提供精准的上下文，使其只读取真正需要的内容。
+AI 编码工具为了审查一次改动，常常要重新读取代码库的大部分内容。`code-review-graph` 用 [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) 为代码建一张图，在你工作时保持更新，并通过 [MCP](https://modelcontextprotocol.io/) 提供精简、准确的上下文，让助手只读取改动涉及的文件。
 
-<p align="center">
-  <img src="diagrams/diagram1_before_vs_after.png" alt="Token 问题：读完 flask 的全部源码需要 143,594 个 token，而图给出的回答只需 2,196 个——减少 71.0 倍" width="85%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram1_before_vs_after.png" alt="Token 问题：读完 flask 的全部语料需要 143,594 个 token，图谱给出的回答只需 2,196 个（少 65 倍）" width="85%" /></p>
+
+**它能做什么**
+
+- **为你的代码建图。** 函数、类、导入、调用和测试组成一张图谱。
+- **指出一次改动可能弄坏什么。** 它能波及的调用者、依赖方和测试，并附带风险评分。
+- **保持最新。** 钩子和 watch 模式只重新解析变更的文件。
+- **配合你的 AI 工具。** 一次 `install` 就能配置它找到的每个工具。
+- **留在你的机器上。** 一个 SQLite 文件，没有云服务；云端嵌入需要主动开启。
 
 ---
 
 ## 快速开始
 
-```bash
-pip install code-review-graph                     # 或: pipx install code-review-graph
-code-review-graph install          # 自动检测并配置所有支持的平台
-code-review-graph build            # 解析代码库
-```
-
-一条命令完成所有配置。`install` 会检测你安装了哪些 AI 编码工具，为每个工具写入正确的 MCP 配置，并将图感知指令注入平台规则。它会自动判断你是通过 `uvx` 还是 `pip`/`pipx` 安装的，并生成相应的配置。安装后请重启编辑器或工具。
-
-<p align="center">
-  <img src="diagrams/diagram8_supported_platforms.png" alt="一次安装即可自动检测并配置支持的 AI 编码工具" width="85%" />
-</p>
-
-如需指定特定平台：
+需要 Python 3.11+。
 
 ```bash
-code-review-graph install --platform codex       # 仅配置 Codex
-code-review-graph install --platform cursor      # 仅配置 Cursor
-code-review-graph install --platform claude-code  # 仅配置 Claude Code
-code-review-graph install --platform kiro         # 仅配置 Kiro
+uv tool install code-review-graph      # or: pipx install / pip install code-review-graph
+code-review-graph install              # set up the AI coding tools found on this machine
+code-review-graph build                # parse the codebase
+code-review-graph detect-changes --brief  # see what your last change touches
 ```
 
-需要 Python 3.10+。为获得最佳体验，建议安装 [uv](https://docs.astral.sh/uv/)（如果可用，MCP 配置将使用 `uvx`，否则直接使用 `code-review-graph` 命令）。
-
-然后打开项目，向 AI 助手发出指令：
+重启编辑器或工具，然后打开项目，对助手说：
 
 ```
-Build the code review graph for this project
+Review my changes
 ```
 
-首次构建在 500 个文件的项目上大约需要 10 秒。此后，可通过 watch 模式以及支持的平台钩子自动更新图。
+`install` 只配置它找到的 AI 工具：为每个工具写入一条 MCP 配置，并在工具支持的地方加入钩子、技能和规则文件中的一段说明。`install --dry-run` 显示每处改动，什么都不写。MCP 配置和钩子运行的是执行 `install` 的那一份 code-review-graph，所以升级之后请再运行一次 `install`。`code-review-graph uninstall` 可以全部撤销（[选项](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#uninstall)），`code-review-graph doctor` 检查当前设置，不做任何改动。详情见[用户指南](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#installation)。
+
+从旧版本升级？再运行一次 `install`，并运行一次 `build`；见[升级](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#upgrading)。
+
+### 支持的平台
+
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram8_supported_platforms.png" alt="一次安装，覆盖所有平台：检测 Codex、Claude Code、CodeBuddy Code、Cursor、Windsurf、Zed、Continue、OpenCode、MiMo Code、Antigravity、Gemini CLI、Qwen Code、Qoder、Kiro、GitHub Copilot、GitHub Copilot CLI、Hermes Agent 和 DeepSeek Harness" width="85%" /></p>
+
+只配置一个平台时，给 `--platform` 传入 `codex`、`claude-code`、`cursor`、`windsurf`、`zed`、`continue`、`opencode`、`mimo`、`antigravity`、`gemini-cli`、`qwen`、`kiro`、`qoder`、`copilot`、`copilot-cli`、`codebuddy`、`hermes` 或 `dsh` 之一：
+
+```bash
+code-review-graph install --platform cursor
+code-review-graph install --platform codebuddy
+```
+
+这样指定的平台即使 `install` 没有找到也会被配置。每个平台的配置文件位置见[用户指南](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-platforms)。
 
 ---
 
 ## 工作原理
 
-<p align="center">
-  <img src="diagrams/diagram7_mcp_integration_flow.png" alt="AI 助手如何使用图：用户请求审查，AI 查询 MCP 工具，图返回影响范围和风险评分，AI 仅读取关键内容" width="80%" />
-</p>
+Tree-sitter 把代码解析成一张图：节点（函数、类、导入）和边（调用、继承、测试）。当你请求审查时，助手向图谱查询它需要读取的最小文件集合。
 
-代码库通过 Tree-sitter 解析为 AST，以节点（函数、类、导入）和边（调用、继承、测试覆盖）的形式存储为图，然后在审查时查询，计算 AI 助手需要读取的最小文件集。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram7_mcp_integration_flow.png" alt="助手如何使用图谱：用户请求审查，助手调用 MCP 工具，图谱返回影响半径和风险评分，助手只读取受影响的文件" width="80%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram2_architecture_pipeline.png" alt="架构流程：代码库 -> Tree-sitter 解析器 -> SQLite 图 -> 影响半径 -> 最小审查集" width="100%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram2_architecture_pipeline.png" alt="架构流程：仓库 → Tree-sitter 解析器 → SQLite 图谱 → 影响半径 → 最小审查集" width="100%" /></p>
 
 ### 影响半径分析
 
-当文件发生变更时，图会追踪所有可能受影响的调用者、依赖项和测试。这就是变更的"影响半径"。AI 只需读取这些文件，而无需扫描整个项目。
+文件变更时，图谱会找出这次改动能波及的每个调用者、依赖方和测试，并给出风险评分。助手读取这些文件，而不是整个项目。
 
-<p align="center">
-  <img src="diagrams/diagram3_blast_radius.png" alt="影响半径可视化：展示 login() 的变更如何传播到调用者、依赖项和测试" width="70%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram3_blast_radius.png" alt="影响半径：login() 的改动传播到调用者、依赖方和测试" width="70%" /></p>
 
-### 增量更新，不到 2 秒
+### 增量更新
 
-启用钩子或 watch 模式后，文件保存和受支持的提交钩子会触发增量更新。图对变更文件做差异比较，沿着图自身的 import 与调用边找到相关依赖，并且只重新解析 SHA-256 哈希确实发生变化的文件。一个 2,900 文件的项目重新索引不到 2 秒。
+Git 钩子、编辑器钩子和 watch 模式保持图谱最新。每次更新只重新解析 SHA-256 哈希发生变化的文件，并通过图谱找到依赖它们的文件。在 django（约 3,000 个文件）上，修改两个文件约需 2.5 秒，其中大部分是启动时间（[测量方法](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md#incremental-update-latency)）。
 
-<p align="center">
-  <img src="diagrams/diagram4_incremental_update.png" alt="增量更新流程：钩子或 watch 更新触发 git diff，通过图的边找到依赖项，仅重新解析 SHA-256 哈希发生变化的文件" width="90%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram4_incremental_update.png" alt="增量更新流程：钩子或 watch 更新触发 git diff，通过图谱的边找到依赖方，只重新解析 SHA-256 哈希发生变化的文件" width="90%" /></p>
 
-### 整个代码库，还是有的放矢的回答？
+### 语言
 
-仓库越大，token 浪费越让人心疼。图不会把整个语料交给模型，而是只返回与回答相关的那一部分：在本仓库中，208,821 个源码 token 会缩减为每个问题约 3,190 个 token。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram9_language_coverage.png" alt="按类别划分的语言覆盖：Web、后端、系统、移动端、脚本、Shell、领域专用、配置和其他，外加 Jupyter 和 Databricks 笔记本" width="90%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram6_monorepo_funnel.png" alt="code-review-graph 仓库：208,821 个源码 token 收敛为约 3,190 token 的图响应——每个问题的 token 减少 68 倍" width="80%" />
-</p>
+Python、JavaScript 和 TypeScript、Go、Rust、Java、C 和 C++、C#、Ruby、Kotlin、Swift、PHP 等众多语言，外加 Jupyter 和 Databricks 笔记本，以及 Terraform、Ansible、YAML、JSON 和 HTML 等文件。完整列表以及每种语言索引哪些内容，见[用户指南](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-languages)。
 
-### 广泛语言覆盖 + Jupyter 笔记本
+对于不在列表中的语言，可以在 `.code-review-graph/languages.toml` 中把它的文件扩展名映射到自带的 Tree-sitter 语法；见[自定义语言](https://github.com/tirth8205/code-review-graph/blob/main/docs/CUSTOM_LANGUAGES.md)。
 
-<p align="center">
-  <img src="diagrams/diagram9_language_coverage.png" alt="按类别组织的语言覆盖：Web、后端、系统、移动端、脚本、Shell、领域专用、其他，外加 Jupyter/Databricks 笔记本支持" width="90%" />
-</p>
+### GitHub Action
 
-解析器支持覆盖当前解析面中的函数、类、导入、调用点、继承和测试检测：能用 Tree-sitter 的地方使用 Tree-sitter，需要时使用有针对性的回退解析。支持范围包括 Python、JavaScript/TypeScript/TSX、Go、Rust、Java、C/C++、C#、Ruby、Kotlin、Swift、PHP、Scala、Solidity、Dart、R、Perl、Lua/Luau、Objective-C、shell 脚本、Elixir、Zig、PowerShell、Julia、ReScript、GDScript、Nix、Verilog/SystemVerilog、SQL、Vue/Svelte 单文件组件、按 TypeScript 解析的 Astro 文件、Jupyter/Databricks 笔记本（`.ipynb`）和 Perl XS 文件（`.xs`）。
+同样的审查也能在 CI 中运行。该 Action 在你的 runner 上构建图谱，不把代码发送到任何地方，并在每个 pull request 上维护一条评论，随时更新风险评分、受影响的执行流和测试缺口。`fail-on-risk` 输入可以把它变成合并门禁。
+
+```yaml
+# .github/workflows/code-review-graph.yml
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: tirth8205/code-review-graph@v2.4.0.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+输入参数、风险等级、缓存，以及来自 fork 的 pull request 如何设置，见 [GitHub Action 指南](https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md)。
 
 ---
 
 ## 基准测试
 
-<p align="center">
-  <img src="diagrams/diagram5_benchmark_board.png" alt="对 6 个真实仓库的基准测试：每个问题的 token 减少中位数约 65 倍（最高 376 倍），对图生成的基准答案平均 F1 为 0.71" width="85%" />
-</p>
+在 6 个开源仓库上，图谱给出的回答比读取整个代码库少用约 **63 倍** token（中位数；范围 35 倍到 358 倍，358 倍是最大的 fastapi）。与一个先 grep、再读取前 3 个文件的智能体相比，上一次采集的中位数是 **6.65 倍**。
 
-所有数据来自针对 6 个真实开源仓库（共 13 次提交）的自动化评估。可通过 `code-review-graph eval --all` 复现。完整基准测试数据请参阅[英文 README](README.md)。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram5_benchmark_board.png" alt="6 个仓库的基准测试：每个问题的 token 减少中位数约 63 倍（最高 358 倍），对图谱生成的基准答案平均影响 F1 为 0.69" width="85%" /></p>
 
----
+| 仓库 | 快照 SHA | 整个代码库（token） | 图谱回答（token） | 减少倍数 |
+|------|---|-----------------:|----------------:|----------:|
+| fastapi | `22381558` | 948,793 | 2,653 | **357.6x** |
+| flask | `a29f88ce` | 143,594 | 2,196 | **65.4x** |
+| code-review-graph | `84bde354` | 208,821 | 3,190 | **65.5x** |
+| gin | `5c00df8a` | 166,868 | 2,766 | **60.3x** |
+| httpx | `b55d4635` | 142,356 | 2,661 | **53.5x** |
+| express | `b4ab7d65` | 136,052 | 3,936 | **34.6x** |
 
-## 功能一览
+每一行是 5 个样例问题的平均值，于 2026-08-02 在固定的 SHA 上用 crg 2.3.7 采集。`code-review-graph` 这一行是旧快照；仓库现在大得多。
 
-| 功能 | 说明 |
-|------|------|
-| **增量更新** | 仅重新解析变更文件，后续更新不到 2 秒完成 |
-| **广泛语言覆盖 + 笔记本** | Python, JavaScript/TypeScript/TSX, Go, Rust, Java, C/C++, C#, Ruby, Kotlin, Swift, PHP, Scala, Solidity, Dart, R, Perl, Lua/Luau, Objective-C, shell, Elixir, Zig, PowerShell, Julia, ReScript, GDScript, Nix, Verilog/SystemVerilog, SQL, Vue/Svelte SFCs, Astro files parsed as TypeScript, Jupyter/Databricks (.ipynb) |
-| **影响半径分析** | 展示某次变更可能影响的函数、类和文件 |
-| **自动更新钩子** | 每次文件编辑和 git 提交时自动更新图，无需手动干预 |
-| **语义搜索** | 可选的向量嵌入，支持 sentence-transformers、Google Gemini、MiniMax，或任何 OpenAI 兼容端点（真实 OpenAI、Azure、new-api、LiteLLM、vLLM、LocalAI） |
-| **交互式可视化** | D3.js 力导向图，支持搜索、社区图例切换和按度数缩放的节点 |
-| **Hub 与 Bridge 检测** | 查找连接最多的节点和通过介数中心性发现架构瓶颈 |
-| **异常评分** | 检测意外耦合：跨社区、跨语言、外围到核心的边 |
-| **知识缺口分析** | 识别孤立节点、未测试热点、薄弱社区和结构性弱点 |
-| **智能提问** | 基于图分析（桥接点、枢纽、异常）自动生成审查问题 |
-| **边置信度** | 三级置信度评分（EXTRACTED/INFERRED/AMBIGUOUS），边上附带浮点分数 |
-| **图遍历** | 从任意节点进行自由 BFS/DFS 探索，可配置深度和 token 预算 |
-| **导出格式** | GraphML (Gephi/yEd)、Neo4j Cypher、Obsidian 知识库（含 wikilinks）、SVG 静态图 |
-| **图差异** | 比较不同时间的图快照：新增/删除的节点、边和社区变化 |
-| **Token 基准测试** | 测量朴素全量 token 与图查询 token，附带逐题比率 |
-| **记忆循环** | 将问答结果持久化为 Markdown 以供重新摄入，使图从查询中不断成长 |
-| **社区自动分割** | 过大的社区（>图的 25%）通过 Leiden 算法递归分割 |
-| **执行流** | 从入口点追踪调用链，按加权关键度排序 |
-| **社区检测** | 通过 Leiden 算法聚类相关代码，大型图自动调节分辨率 |
-| **架构概览** | 自动生成架构图，附带耦合警告 |
-| **风险评分审查** | `detect_changes` 将差异映射到受影响的函数、执行流和测试缺口 |
-| **重构工具** | 重命名预览、框架感知的死代码检测、基于社区的重构建议 |
-| **Wiki 生成** | 从社区结构自动生成 Markdown Wiki |
-| **多仓库注册** | 注册多个仓库，跨仓库搜索 |
-| **MCP 提示模板** | 5 种工作流模板：审查、架构、调试、入职引导、合并前检查 |
-| **全文搜索** | 基于 FTS5 的混合搜索，结合关键词和向量相似度 |
-| **本地存储** | SQLite 文件存储在 `.code-review-graph/` 中，核心图存储无需外部数据库或云服务 |
-| **监听模式** | 工作时持续更新图 |
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram6_monorepo_funnel.png" alt="code-review-graph 在 84bde354 快照：208,821 个源码 token 收敛为约 3,190 token 的图谱响应，每个问题的 token 约少 65 倍" width="80%" /></p>
+
+所有数字、每个仓库的表格，以及重新得出这些数字的命令，见[复现基准测试](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md)。
+
+### 局限
+
+- **影响分析的“召回率 1.0”是循环论证。** 基准答案来自预测器所遍历的同一批图谱边，因此它只是一个上限。
+- **小的单文件改动。** 对于很小的编辑，图谱上下文可能比直接读文件花费更多。
+- **搜索排序。** 关键词搜索通常能把正确结果排在靠前位置，但排序还需要改进。
+- **执行流检测。** 入口点检测对 Python 和 PHP/Laravel 最好；JavaScript 和 Go 还需要改进。
+- **精确率与召回率。** 影响分析会标出可能受影响的文件，所以在大型图谱中会出现误报。
 
 ---
 
 ## 使用方式
 
-<details>
-<summary><strong>斜杠命令</strong></summary>
-<br>
-
-| 命令 | 说明 |
-|------|------|
-| `/code-review-graph:build-graph` | 构建或重新构建代码图 |
-| `/code-review-graph:review-delta` | 审查自上次提交以来的变更 |
-| `/code-review-graph:review-pr` | 完整的 PR 审查，含影响半径分析 |
-
-</details>
-
-<details>
-<summary><strong>CLI 参考</strong></summary>
-<br>
+图谱构建好后，助手会自己使用它。在 shell 中：
 
 ```bash
-code-review-graph install          # 自动检测并配置所有平台
-code-review-graph install --platform <name>  # 指定特定平台
-code-review-graph build            # 解析整个代码库
-code-review-graph update           # 增量更新（仅变更文件）
-code-review-graph status           # 图统计信息
-code-review-graph watch            # 文件变更时自动更新
-code-review-graph visualize        # 生成交互式 HTML 图
-code-review-graph visualize --format graphml   # 导出为 GraphML
-code-review-graph visualize --format svg       # 导出为 SVG
-code-review-graph visualize --format obsidian  # 导出为 Obsidian 知识库
-code-review-graph visualize --format cypher    # 导出为 Neo4j Cypher
-code-review-graph wiki             # 从社区结构生成 Markdown Wiki
-code-review-graph detect-changes   # 风险评分的变更影响分析
-code-review-graph register <path>  # 将仓库注册到多仓库注册表
-code-review-graph unregister <id>  # 从注册表移除仓库
-code-review-graph repos            # 列出已注册的仓库
-code-review-graph eval             # 运行评估基准测试
-code-review-graph serve            # 启动 MCP 服务器
+code-review-graph status                          # graph size and health
+code-review-graph update                          # parse only what changed
+code-review-graph watch                           # update on every save
+code-review-graph detect-changes --brief --base main  # review a branch
+code-review-graph visualize                       # interactive HTML graph
+code-review-graph serve                           # MCP server (stdio)
 ```
 
-</details>
+- [每个命令和参数](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#cli-commands)
+- [30 个 MCP 工具、5 个提示模板和技能](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#all-30-tools)
+- [环境变量和嵌入提供方](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#environment-variables)
+- [用 Docker 或 Podman 运行](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#run-with-docker-or-podman)
+- [用 `crg-daemon` 监视多个仓库](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#multi-repo-daemon)
+- [Token Savings 面板](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#context-savings)
 
-<details>
-<summary><strong>30 个 MCP 工具</strong></summary>
-<br>
+### 可选附加依赖
 
-图构建完成后，AI 助手会自动使用这些工具。
-
-| 工具 | 说明 |
-|------|------|
-| `build_or_update_graph_tool` | 构建或增量更新图 |
-| `run_postprocess_tool` | 重新运行执行流、社区和全文索引后处理 |
-| `get_minimal_context_tool` | 超紧凑上下文（约 100 tokens）——首先调用此工具 |
-| `get_impact_radius_tool` | 变更文件的影响半径 |
-| `get_review_context_tool` | Token 优化的审查上下文，附带结构摘要 |
-| `query_graph_tool` | 查询调用者、被调用者、测试、导入、继承关系 |
-| `traverse_graph_tool` | 从任意节点进行 BFS/DFS 遍历，可设置 token 预算 |
-| `semantic_search_nodes_tool` | 按名称或语义搜索代码实体 |
-| `embed_graph_tool` | 计算向量嵌入以支持语义搜索 |
-| `list_graph_stats_tool` | 图的规模和健康状态 |
-| `get_docs_section_tool` | 获取文档章节 |
-| `find_large_functions_tool` | 查找超过行数阈值的函数/类 |
-| `list_flows_tool` | 列出按关键度排序的执行流 |
-| `get_flow_tool` | 获取单个执行流的详情 |
-| `get_affected_flows_tool` | 查找受变更文件影响的执行流 |
-| `list_communities_tool` | 列出检测到的代码社区 |
-| `get_community_tool` | 获取单个社区的详情 |
-| `get_architecture_overview_tool` | 基于社区结构的架构概览 |
-| `detect_changes_tool` | 面向代码审查的风险评分变更影响分析 |
-| `get_hub_nodes_tool` | 查找连接最多的节点（架构热点） |
-| `get_bridge_nodes_tool` | 通过介数中心性查找架构瓶颈 |
-| `get_knowledge_gaps_tool` | 识别结构性弱点和未测试热点 |
-| `get_surprising_connections_tool` | 检测意外的跨社区耦合 |
-| `get_suggested_questions_tool` | 基于分析自动生成审查问题 |
-| `refactor_tool` | 重命名预览、死代码检测、重构建议 |
-| `apply_refactor_tool` | 应用先前预览的重构 |
-| `generate_wiki_tool` | 从社区结构生成 Markdown Wiki |
-| `get_wiki_page_tool` | 获取特定 Wiki 页面 |
-| `list_repos_tool` | 列出已注册的仓库 |
-| `cross_repo_search_tool` | 跨所有注册仓库搜索 |
-
-**MCP 提示模板**（5 种工作流模板）：
-`review_changes`、`architecture_map`、`debug_issue`、`onboard_developer`、`pre_merge_check`
-
-</details>
-
-<details>
-<summary><strong>配置</strong></summary>
-<br>
-
-要排除特定路径不被索引，请在仓库根目录创建 `.code-review-graphignore` 文件：
-
-```
-generated/**
-*.generated.ts
-vendor/**
-node_modules/**
-```
-
-注意：在 git 仓库中，仅索引已跟踪的文件（`git ls-files`），因此 gitignore 中的文件会自动跳过。`.code-review-graphignore` 用于排除已跟踪的文件，或在没有 git 的环境中使用。
-
-可选依赖组：
+有些功能需要额外的包：
 
 ```bash
-pip install "code-review-graph[embeddings]"          # 本地向量嵌入 (sentence-transformers)
-pip install "code-review-graph[google-embeddings]"   # Google Gemini 嵌入
-pip install "code-review-graph[communities]"         # 社区检测 (igraph)
-pip install "code-review-graph[enrichment]"          # Python 调用解析增强 (Jedi)
-pip install "code-review-graph[eval]"                # 评估基准测试 (matplotlib)
-pip install "code-review-graph[wiki]"                # 使用 LLM 摘要生成 Wiki (ollama)
-pip install "code-review-graph[all]"                 # 所有可选依赖
+pip install "code-review-graph[embeddings]"          # Local vector embeddings (sentence-transformers)
+pip install "code-review-graph[google-embeddings]"   # Google Gemini embeddings
+pip install "code-review-graph[communities]"         # Community detection (igraph)
+pip install "code-review-graph[enrichment]"          # Python call resolution with Jedi (then build --enrich)
+pip install "code-review-graph[eval]"                # Evaluation benchmarks and SVG export (matplotlib)
+pip install "code-review-graph[all]"                 # All optional dependencies
 ```
-
-OpenAI 兼容嵌入（真实 OpenAI、Azure，或自建网关如 new-api / LiteLLM / vLLM / LocalAI / Ollama openai 模式）无需额外安装 —— 只需设置环境变量并在 `embed_graph` 中传入 `provider="openai"`：
-
-```bash
-export CRG_OPENAI_BASE_URL=http://127.0.0.1:3000/v1     # 或 https://api.openai.com/v1
-export CRG_OPENAI_API_KEY=sk-...
-export CRG_OPENAI_MODEL=text-embedding-3-small          # 取决于你网关提供的模型
-# 可选：
-export CRG_OPENAI_DIMENSION=1536                        # 固定维度（v3 模型支持维度缩减）
-export CRG_OPENAI_BATCH_SIZE=100                        # 某些网关有更严格的批次限制时下调
-                                                        # （如 Qwen text-embedding-v4 上限为 10）
-```
-
-当 base URL 指向 localhost（`127.0.0.1`、`localhost`、`0.0.0.0`、`::1`）时，会自动跳过云出口警告。
-
-> **模型选择提示。** 避免用 `-preview` / `-beta` / `-exp` 结尾的 model ID（例如 `google/gemini-embedding-2-preview`）做长期使用——preview 模型可能更换权重（维度一变就要全量 re-embed）或被无预警下架。建议改用正式 GA 模型：`text-embedding-3-small` / `text-embedding-3-large`（OpenAI）、`Qwen/Qwen3-Embedding-8B`（经 vLLM / LocalAI 自宿主）、或 `gemini-embedding-001`（经原生 Gemini provider，需要 `GOOGLE_API_KEY`）。
->
-> 另外请注意：目前 `code-review-graph` 只嵌入**函数签名**（每节点约 10 tokens，例如 `"parse_file function (path: str) returns Tree"`）。那些靠长 context 理解函数 body 来拉开差距的模型（Gemini 2 或 Qwen3-8B 在 MTEB-code 的 SOTA 分数）在这个输入长度下跟小模型的品质差距会小很多。Body / docstring 嵌入已列为后续增强任务。
-
-</details>
 
 ---
 
+## 常见问题与故障排查
+
+如果有什么不工作，先运行 `code-review-graph doctor`，尤其是当你的 AI 工具说图谱 "written by a newer code-review-graph" 时。它列出 PATH 上的每一份副本、每条 MCP 配置和每个钩子运行的版本，以及图谱的状态，并且不做任何改动。然后见[故障排查](https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md)。
+
+它与 LSP、RAG 和 grep 有何不同，以及什么时候不要用它，见[常见问题](https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md)。
+
 ## 参与贡献
+
+Pull request 请提交到 `staging`（默认分支）。变更按 `staging` → `testing` → `main` 的顺序推进，版本从 `main` 打标签。没有任何推进是自动的：每一次都由人审查并合并。见 [CONTRIBUTING.md](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#branching-and-promotion)。
 
 ```bash
 git clone https://github.com/tirth8205/code-review-graph.git
@@ -317,21 +231,14 @@ pip install -e ".[dev]"
 pytest
 ```
 
-<details>
-<summary><strong>添加新语言支持</strong></summary>
-<br>
-
-编辑 `code_review_graph/parser.py`，将你的文件扩展名添加到 `EXTENSION_TO_LANGUAGE`，并在 `_CLASS_TYPES`、`_FUNCTION_TYPES`、`_IMPORT_TYPES` 和 `_CALL_TYPES` 中添加节点类型映射。附上测试用例文件，然后提交 PR。
-
-</details>
+要添加内置语言，见[添加语言支持](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#adding-language-support)。
 
 ## 许可证
 
-MIT。详见 [LICENSE](LICENSE)。
+MIT。见 [LICENSE](https://github.com/tirth8205/code-review-graph/blob/main/LICENSE)。
 
 <p align="center">
 <br>
 <a href="https://code-review-graph.com">code-review-graph.com</a><br><br>
-<code>pip install code-review-graph && code-review-graph install</code><br>
-<sub>自动检测并配置支持的 AI 编码工具，包括 Codex、Claude Code、Cursor、Windsurf、Zed、Continue、OpenCode、Antigravity、Gemini CLI、Qwen、Kiro、Qoder 和 GitHub Copilot</sub>
+<code>pip install code-review-graph && code-review-graph install</code>
 </p>

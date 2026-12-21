@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import logging
 import sqlite3
-import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -19,10 +18,12 @@ from code_review_graph.eval.benchmarks import (
     build_performance,
     flow_completeness,
     impact_accuracy,
+    incremental_fidelity,
     multi_hop_retrieval,
     search_quality,
     token_efficiency,
 )
+from code_review_graph.git_runner import run_git
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,7 @@ BENCHMARK_REGISTRY = {
     "build_performance": build_performance.run,
     "multi_hop_retrieval": multi_hop_retrieval.run,
     "agent_baseline": agent_baseline.run,
+    "incremental_fidelity": incremental_fidelity.run,
 }
 
 CONFIGS_DIR = Path(__file__).parent / "configs"
@@ -43,7 +45,7 @@ DEFAULT_REPOS = Path("evaluate/test_repos")
 
 def _require_yaml():
     if yaml is None:
-        raise ImportError("pyyaml is required: pip install code-review-graph[eval]")
+        raise ImportError('pyyaml is required: pip install "code-review-graph[eval]"')
 
 
 def _validate_config(config: object, path: Path) -> dict:
@@ -64,7 +66,7 @@ def load_config(name: str) -> dict:
     """Load a single benchmark config by name."""
     _require_yaml()
     path = CONFIGS_DIR / f"{name}.yaml"
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return _validate_config(yaml.safe_load(f), path)
 
 
@@ -73,7 +75,7 @@ def load_all_configs() -> list[dict]:
     _require_yaml()
     configs = []
     for p in sorted(CONFIGS_DIR.glob("*.yaml")):
-        with open(p) as f:
+        with open(p, encoding="utf-8") as f:
             configs.append(_validate_config(yaml.safe_load(f), p))
     return configs
 
@@ -89,8 +91,8 @@ def _assert_standalone_repo(repo_path: Path) -> None:
     developer's working tree instead of the test repo, discarding uncommitted
     work and resetting tracked files to an old commit.
     """
-    proc = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"],
+    proc = run_git(
+        ["rev-parse", "--show-toplevel"],
         cwd=str(repo_path),
         capture_output=True,
         text=True,
@@ -137,8 +139,8 @@ def clone_or_update(config: dict, repos_dir: Path | None = None) -> Path:
 
     if repo_path.exists():
         _assert_standalone_repo(repo_path)
-        proc = subprocess.run(
-            ["git", "fetch", "--all", "--tags"],
+        proc = run_git(
+            ["fetch", "--all", "--tags"],
             cwd=str(repo_path),
             capture_output=True,
             text=True,
@@ -148,8 +150,8 @@ def clone_or_update(config: dict, repos_dir: Path | None = None) -> Path:
                 f"git fetch failed in {repo_path}: {proc.stderr.strip()}"
             )
     else:
-        proc = subprocess.run(
-            ["git", "clone", config["url"], str(repo_path)],
+        proc = run_git(
+            ["clone", config["url"], str(repo_path)],
             capture_output=True,
             text=True,
         )
@@ -160,8 +162,8 @@ def clone_or_update(config: dict, repos_dir: Path | None = None) -> Path:
 
     commit = config.get("commit", "HEAD")
     if commit != "HEAD":
-        proc = subprocess.run(
-            ["git", "checkout", commit],
+        proc = run_git(
+            ["checkout", commit],
             cwd=str(repo_path),
             capture_output=True,
             text=True,
@@ -181,7 +183,7 @@ def write_csv(results: list[dict], path: Path) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = list(results[0].keys())
-    with open(path, "w", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(results)

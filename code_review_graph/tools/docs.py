@@ -6,11 +6,22 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from ..constants import read_only_requested
 from ..embeddings import EmbeddingStore, embed_all_nodes
-from ..incremental import find_project_root, get_db_path
-from ._common import _get_store, _resolve_root, _validate_repo_root
+from ..errors import EmbeddingModelError
+from ..incremental import _prepare_db_path, find_project_root, get_db_path
+from ._common import (
+    _get_store,
+    _resolve_root,
+    _validate_positive_int,
+    _validate_repo_root,
+)
+from .build import _lock_or_skip
 
 logger = logging.getLogger(__name__)
+
+# Hard ceiling for a single wiki page in one MCP response (~20k tokens).
+_MAX_WIKI_CHARS = 80000
 
 # ---------------------------------------------------------------------------
 # Tool 7: embed_graph
@@ -21,10 +32,11 @@ def embed_graph(
     repo_root: str | None = None,
     model: str | None = None,
     provider: str | None = None,
+    wait_for_lock: bool = False,
 ) -> dict[str, Any]:
     """Compute vector embeddings for all graph nodes to enable semantic search.
 
-    Requires: ``pip install code-review-graph[embeddings]`` (local provider only;
+    Requires: ``pip install "code-review-graph[embeddings]"`` (local provider only;
     cloud providers like ``openai`` / ``google`` / ``minimax`` / ``voyage`` use
     stdlib ``urllib``).
     Default model: all-MiniLM-L6-v2. Override via ``model`` param or
@@ -36,68 +48,100 @@ def embed_graph(
 
     Args:
         repo_root: Repository root path. Auto-detected if omitted.
-        model: Embedding model name. For local: HuggingFace ID or path;
-               for openai: model ID (e.g. ``text-embedding-3-small``);
+        model: Embedding model name. For local: a Hugging Face ID, or a
+               folder written as a path (``./x``, ``/x``, ``~/x``); MCP tools
+               pass only CRG_EMBEDDING_MODEL here (see ``tool_model_refusal``).
+               For openai: model ID (e.g. ``text-embedding-3-small``);
                for google: Gemini model ID; for voyage: Voyage model ID
                (e.g. ``voyage-code-3``). Falls back to CRG_EMBEDDING_MODEL /
                CRG_OPENAI_MODEL / CRG_VOYAGE_MODEL env vars as appropriate.
         provider: Provider name: ``local`` (default), ``openai``, ``google``,
                   ``minimax``, or ``voyage``. ``openai`` requires CRG_OPENAI_BASE_URL +
                   CRG_OPENAI_API_KEY + CRG_OPENAI_MODEL env vars and accepts
-                  any OpenAI-compatible endpoint (real OpenAI, Azure, new-api,
-                  LiteLLM, vLLM, LocalAI, Ollama openai-mode, etc.).
+                  any OpenAI-compatible endpoint.
                   ``voyage`` requires VOYAGE_API_KEY and defaults to
                   voyage-code-3 unless a model arg or CRG_VOYAGE_MODEL is
                   supplied.
+        wait_for_lock: Block until another write to this graph finishes rather
+                  than stand down. The CLI's ``--wait``.
 
     Returns:
-        Number of nodes embedded and total embedding count.
+        Number of nodes embedded and total embedding count. The summary reports
+        semantic search as unavailable when no embeddings exist. A run that
+        stood down because another writer holds the graph's write lock returns
+        ``status: contended`` and embeds nothing.
     """
-    store, root = _get_store(repo_root)
+    # Resolved once and used throughout: resolving again after a ``--wait``
+    # could find a newly registered data directory whose lock this run never
+    # took.
+    root = _resolve_root(repo_root)
+    db_path = get_db_path(root, read_only=True)
+    lock, contended = _lock_or_skip(
+        db_path, wait_for_lock, outcome="nothing was embedded",
+    )
+    if contended is not None:
+        return contended
     try:
-        db_path = get_db_path(root)
+        if not read_only_requested():
+            # What ``get_db_path(root)`` did here before, now under the lock.
+            _prepare_db_path(root, db_path)
+        store, root = _get_store(str(root), db_path=db_path)
         try:
-            emb_store = EmbeddingStore(db_path, provider=provider, model=model)
-        except ValueError as exc:
-            # Unknown provider name or missing provider env vars — surface
-            # as a structured error rather than a traceback.
-            logger.error("embed_graph: %s", exc)
-            return {"status": "error", "error": str(exc)}
-        try:
-            if not emb_store.available:
-                if provider in ("openai", "google", "minimax", "voyage"):
-                    err = (
-                        f"The '{provider}' embedding provider is not available. "
-                        "Check the required environment variables "
-                        "(see README and `get_provider()` docstring) and that "
-                        "the endpoint is reachable."
-                    )
-                else:
-                    err = (
-                        "The local embedding provider needs sentence-transformers. "
-                        "Install with: pip install code-review-graph[embeddings] — "
-                        "or switch provider to 'openai' / 'google' / 'minimax' "
-                        "/ 'voyage'."
-                    )
-                return {"status": "error", "error": err}
+            try:
+                emb_store = EmbeddingStore(db_path, provider=provider, model=model)
+            except ValueError as exc:
+                # Unknown provider name or missing provider env vars — surface
+                # as a structured error rather than a traceback.
+                logger.error("embed_graph: %s", exc)
+                return {"status": "error", "error": str(exc)}
+            try:
+                if not emb_store.available:
+                    if provider in ("openai", "google", "minimax", "voyage"):
+                        err = (
+                            f"The '{provider}' embedding provider is not available. "
+                            "Check the required environment variables "
+                            "(see docs/USAGE.md#environment-variables and the "
+                            "`get_provider()` docstring) and that the endpoint is "
+                            "reachable."
+                        )
+                    else:
+                        err = (
+                            "The local embedding provider needs sentence-transformers. "
+                            "Install with: pip install "
+                            "\"code-review-graph[embeddings]\" — "
+                            "or switch provider to 'openai' / 'google' / 'minimax' "
+                            "/ 'voyage'."
+                        )
+                    return {"status": "error", "error": err}
 
-            newly_embedded = embed_all_nodes(store, emb_store)
-            total = emb_store.count()
-
-            return {
-                "status": "ok",
-                "summary": (
-                    f"Embedded {newly_embedded} new node(s). "
-                    f"Total embeddings: {total}. "
+                try:
+                    newly_embedded = embed_all_nodes(store, emb_store)
+                except EmbeddingModelError as exc:
+                    logger.error("embed_graph: %s", exc)
+                    return {"status": "error", "error": str(exc)}
+                total = emb_store.count()
+                search_status = (
                     "Semantic search is now active."
-                ),
-                "newly_embedded": newly_embedded,
-                "total_embeddings": total,
-            }
+                    if total > 0
+                    else "No embeddings are available for semantic search."
+                )
+
+                return {
+                    "status": "ok",
+                    "summary": (
+                        f"Embedded {newly_embedded} new node(s). "
+                        f"Total embeddings: {total}. "
+                        f"{search_status}"
+                    ),
+                    "newly_embedded": newly_embedded,
+                    "total_embeddings": total,
+                }
+            finally:
+                emb_store.close()
         finally:
-            emb_store.close()
+            store.close()
     finally:
-        store.close()
+        lock.release()
 
 
 # ---------------------------------------------------------------------------
@@ -213,11 +257,17 @@ def generate_wiki_func(
         Status with pages_generated, pages_updated, pages_unchanged counts.
     """
     from ..incremental import get_data_dir
-    from ..wiki import generate_wiki
+    from ..safe_paths import UnsafeRepoPathError
+    from ..wiki import generate_wiki, wiki_dir_for
 
-    store, root = _get_store(repo_root)
     try:
-        wiki_dir = get_data_dir(root) / "wiki"
+        store, root = _get_store(repo_root)
+    except UnsafeRepoPathError as exc:
+        # The data folder itself is a link: nothing is opened or written
+        # through it, the same answer a linked wiki folder gets below.
+        return {"status": "error", "error": str(exc)}
+    try:
+        wiki_dir = wiki_dir_for(get_data_dir(root))
         result = generate_wiki(store, wiki_dir, force=force)
         total = (
             result["pages_generated"]
@@ -249,6 +299,7 @@ def generate_wiki_func(
 def get_wiki_page_func(
     community_name: str,
     repo_root: str | None = None,
+    max_chars: int = 20000,
 ) -> dict[str, Any]:
     """Retrieve a specific wiki page by community name.
 
@@ -258,25 +309,44 @@ def get_wiki_page_func(
     Args:
         community_name: Community name to look up (slugified for filename).
         repo_root: Repository root path. Auto-detected if omitted.
+        max_chars: Maximum characters of page content to return (default
+            20000, capped at 80000). A wiki page grows with its community,
+            so a 3000-member community produces a page no context window
+            wants in one call. ``total_chars`` reports the real length.
 
     Returns:
-        Page content or not_found status.
+        Page content or not_found status, with ``truncated`` when cut.
     """
+    from ..errors import WikiPathError
     from ..incremental import get_data_dir
-    from ..wiki import get_wiki_page
+    from ..safe_paths import UnsafeRepoPathError
+    from ..wiki import get_wiki_page, wiki_dir_for
+
+    _validate_positive_int(max_chars, "max_chars")
 
     root = _resolve_root(repo_root)
-    wiki_dir = get_data_dir(root) / "wiki"
-    content = get_wiki_page(wiki_dir, community_name)
+    try:
+        content = get_wiki_page(wiki_dir_for(get_data_dir(root)), community_name)
+    except (WikiPathError, UnsafeRepoPathError) as exc:
+        # A linked data folder is read as "no page", the same as a linked
+        # page or wiki folder: nothing outside the repository is returned.
+        logger.warning("get_wiki_page: %s", exc)
+        content = None
     if content is None:
         return {
             "status": "not_found",
             "summary": f"No wiki page found for '{community_name}'.",
         }
+    total_chars = len(content)
+    limit = min(max_chars, _MAX_WIKI_CHARS)
+    truncated = total_chars > limit
     return {
         "status": "ok",
         "summary": (
-            f"Wiki page for '{community_name}' ({len(content)} chars)"
+            f"Wiki page for '{community_name}' ({total_chars} chars)"
+            + (f", showing first {limit}" if truncated else "")
         ),
-        "content": content,
+        "content": content[:limit],
+        "total_chars": total_chars,
+        "truncated": truncated,
     }

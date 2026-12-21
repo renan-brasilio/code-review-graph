@@ -6,10 +6,9 @@ SalesforceFlow node (not just trace_pipeline/trace_symbol_context) should
 tell the agent not to re-read it.
 """
 
+import asyncio
 import tempfile
 from pathlib import Path
-
-import pytest
 
 from code_review_graph.graph import GraphStore
 from code_review_graph.incremental import get_db_path
@@ -81,14 +80,14 @@ class TestIntegration:
         from code_review_graph.main import query_graph_tool
 
         root = _seed_flow_repo(tmp_path)
-        result = query_graph_tool(
+        result = asyncio.run(query_graph_tool(
             pattern="file_summary", target="MyFlow.flow-meta.xml", repo_root=str(root),
-        )
+        ))
         assert result.get("do_not_read_paths"), result
 
     def test_traverse_graph_tool_flags_flow_file(self, tmp_path):
         from code_review_graph.main import traverse_graph_tool
 
         root = _seed_flow_repo(tmp_path)
-        result = traverse_graph_tool(query="MyFlow", repo_root=str(root))
+        result = asyncio.run(traverse_graph_tool(query="MyFlow", repo_root=str(root)))
         assert result.get("do_not_read_paths"), result

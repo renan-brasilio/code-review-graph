@@ -11,9 +11,12 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any
+
+from .errors import GraphStoreError
 
 logger = logging.getLogger(__name__)
 
@@ -101,8 +104,12 @@ def _format_node_context(
     conn: Any,
     repo_root: str,
 ) -> list[str]:
-    """Format a single node's structural context as plain text lines."""
-    from .graph import GraphNode
+    """Format a single node's structural context as plain text lines.
+
+    Every name goes through ``_sanitize_name``, as in the tools' answers:
+    this text goes straight into the model's context.
+    """
+    from .graph import GraphNode, _sanitize_name
     assert isinstance(node, GraphNode)
 
     qn = node.qualified_name
@@ -110,13 +117,13 @@ def _format_node_context(
     if node.line_start:
         loc = f"{loc}:{node.line_start}"
 
-    header = f"{node.name} ({loc})"
+    header = f"{_sanitize_name(node.name)} ({loc})"
 
     # Community
     if node.extra.get("community_id"):
         cname = _get_community_name(conn, node.extra["community_id"])
         if cname:
-            header += f" [{cname}]"
+            header += f" [{_sanitize_name(cname)}]"
     else:
         # Check via direct query
         row = conn.execute(
@@ -125,7 +132,7 @@ def _format_node_context(
         if row and row["community_id"]:
             cname = _get_community_name(conn, row["community_id"])
             if cname:
-                header += f" [{cname}]"
+                header += f" [{_sanitize_name(cname)}]"
 
     lines = [header]
 
@@ -137,7 +144,7 @@ def _format_node_context(
             c = store.get_node(e.source_qualified)
             if c and c.name not in seen:
                 seen.add(c.name)
-                callers.append(c.name)
+                callers.append(_sanitize_name(c.name))
     if callers:
         lines.append(f"  Called by: {', '.join(callers)}")
 
@@ -149,14 +156,14 @@ def _format_node_context(
             c = store.get_node(e.target_qualified)
             if c and c.name not in seen:
                 seen.add(c.name)
-                callees.append(c.name)
+                callees.append(_sanitize_name(c.name))
     if callees:
         lines.append(f"  Calls: {', '.join(callees)}")
 
     # Execution flows
     flow_names = _get_flow_names_for_node(conn, node.id)
     if flow_names:
-        lines.append(f"  Flows: {', '.join(flow_names)}")
+        lines.append(f"  Flows: {', '.join(_sanitize_name(f) for f in flow_names)}")
 
     # Tests
     # TESTED_BY edges are stored as source=production, target=test by the
@@ -166,7 +173,7 @@ def _format_node_context(
         if e.kind == "TESTED_BY" and len(tests) < 3:
             t = store.get_node(e.target_qualified)
             if t:
-                tests.append(t.name)
+                tests.append(_sanitize_name(t.name))
     if tests:
         lines.append(f"  Tests: {', '.join(tests)}")
 
@@ -265,12 +272,18 @@ def run_hook() -> None:
     queries the graph, and outputs hookSpecificOutput JSON to stdout.
     """
     try:
-        hook_input = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+        # Bytes, so json finds the UTF-8 hosts write: on Windows a text-mode
+        # stdin decodes a pipe with the ANSI code page.
+        hook_input = json.loads(getattr(sys.stdin, "buffer", sys.stdin).read())
+    except (json.JSONDecodeError, OSError, ValueError):
+        return
+    if not isinstance(hook_input, dict):
         return
 
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input", {})
+    if not isinstance(tool_input, dict):
+        return
     cwd = hook_input.get("cwd", os.getcwd())
 
     # Find repo root by walking up from cwd
@@ -282,17 +295,22 @@ def run_hook() -> None:
     if not db_path.exists():
         return
 
-    # Dispatch
+    # Dispatch. The tool call goes ahead either way, so a graph that cannot be
+    # read costs the extra context and nothing else.
     context = ""
-    if tool_name == "Read":
-        fp = tool_input.get("file_path", "")
-        if fp:
-            context = enrich_file_read(fp, repo_root)
-    else:
-        pattern = extract_pattern(tool_name, tool_input)
-        if not pattern or len(pattern) < 3:
-            return
-        context = enrich_search(pattern, repo_root)
+    try:
+        if tool_name == "Read":
+            fp = tool_input.get("file_path", "")
+            if fp:
+                context = enrich_file_read(fp, repo_root)
+        else:
+            pattern = extract_pattern(tool_name, tool_input)
+            if not pattern or len(pattern) < 3:
+                return
+            context = enrich_search(pattern, repo_root)
+    except (GraphStoreError, sqlite3.Error, OSError) as exc:
+        logger.warning("Could not read the graph for hook enrichment: %s", exc)
+        return
 
     if not context:
         return

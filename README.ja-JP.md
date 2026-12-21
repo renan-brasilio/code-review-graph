@@ -1,28 +1,19 @@
 <h1 align="center">code-review-graph</h1>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329"
-     target="_blank"
-     rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/23329"
-         alt="tirth8205%2Fcode-review-graph | Trendshift"
-         width="250"
-         height="55" />
-  </a>
-</p>
-
-> **注意:** この翻訳は古いリリースに基づいています。ベンチマーク数値や対応プラットフォームの一覧は[英語版 README](README.md)より古い場合があります。
-
-<p align="center">
-  <strong>トークンの無駄遣いをやめて、スマートなレビューを。</strong>
+  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329" target="_blank" rel="noopener noreferrer">
+    <img src="https://trendshift.io/api/badge/repositories/23329" alt="tirth8205%2Fcode-review-graph | Trendshift" width="250" height="55" /></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh-CN.md">简体中文</a> |
-  <a href="README.ja-JP.md">日本語</a> |
-  <a href="README.ko-KR.md">한국어</a> |
-  <a href="README.hi-IN.md">हिन्दी</a>
+  <strong>MCP 経由で AI コーディングツールに正確なレビュー文脈を渡す、ローカルのコード知識グラフ。</strong>
+</p>
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.md">English</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.zh-CN.md">简体中文</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ja-JP.md">日本語</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ko-KR.md">한국어</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.hi-IN.md">हिन्दी</a>
 </p>
 
 <p align="center">
@@ -30,286 +21,207 @@
   <a href="https://pepy.tech/project/code-review-graph"><img src="https://img.shields.io/pepy/dt/code-review-graph?style=flat-square" alt="Downloads"></a>
   <a href="https://github.com/tirth8205/code-review-graph/stargazers"><img src="https://img.shields.io/github/stars/tirth8205/code-review-graph?style=flat-square" alt="Stars"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="MIT Licence"></a>
-  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg?style=flat-square" alt="Python 3.10+"></a>
+  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-blue.svg?style=flat-square" alt="Python 3.11+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-compatible-green.svg?style=flat-square" alt="MCP"></a>
   <a href="https://code-review-graph.com"><img src="https://img.shields.io/badge/website-code--review--graph.com-blue?style=flat-square" alt="Website"></a>
   <a href="https://discord.gg/3p58KXqGFN"><img src="https://img.shields.io/badge/discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md">使い方</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md">コマンド</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md">FAQ</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md">トラブルシューティング</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FEATURES.md">新機能</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/CHANGELOG.md">変更履歴</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md">GitHub Action</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md">ベンチマーク</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/INDEX.md">すべてのドキュメント</a>
+</p>
+
 <br>
 
-AIコーディングツールはレビュータスクでコードベースの大きな範囲を読み直しがちです。`code-review-graph` はその問題を解決します。[Tree-sitter](https://tree-sitter.github.io/tree-sitter/) でコードの構造マップを構築し、変更を差分で追跡し、[MCP](https://modelcontextprotocol.io/) を通じてAIアシスタントに必要最小限のコンテキストだけを提供します。
+AI コーディングツールは、1 つの変更をレビューするためにコードベースの大部分を読み直しがちです。`code-review-graph` は [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) でコードの地図を作り、作業に合わせて最新に保ち、[MCP](https://modelcontextprotocol.io/) 経由で小さく正確な文脈を渡します。アシスタントは変更が触れるファイルだけを読みます。
 
-<p align="center">
-  <img src="diagrams/diagram1_before_vs_after.png" alt="トークン問題：flaskのコーパス全体を読むと143,594トークン、グラフからの回答は2,196トークン — 71.0分の1" width="85%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram1_before_vs_after.png" alt="トークンの問題: flask のコーパス全体を読むと 143,594 トークン、グラフの回答は 2,196 トークン（65 分の 1）" width="85%" /></p>
+
+**できること**
+
+- **コードを地図にします。** 関数、クラス、インポート、呼び出し、テストが 1 つのグラフになります。
+- **変更で壊れうるものを示します。** 変更が届きうる呼び出し元、依存先、テストを、リスクスコアつきで示します。
+- **常に最新に保ちます。** フックと watch モードが、変わったファイルだけを解析し直します。
+- **AI ツールと連携します。** `install` を 1 回実行すると、見つかったツールをそれぞれ設定します。
+- **手元のマシンから出ません。** SQLite ファイル 1 つで、クラウドサービスは使いません。クラウド埋め込みは明示的に有効にした場合だけです。
 
 ---
 
 ## クイックスタート
 
-```bash
-pip install code-review-graph                     # または: pipx install code-review-graph
-code-review-graph install          # 対応プラットフォームを自動検出して設定
-code-review-graph build            # コードベースを解析
-```
-
-1つのコマンドですべてが完了します。`install` は使用中のAIコーディングツールを検出し、各ツールに適切なMCP設定を書き込み、プラットフォームルールにグラフ対応の指示を注入します。`uvx` と `pip`/`pipx` のどちらでインストールしたかを自動判別し、適切な設定を生成します。インストール後はエディタ/ツールを再起動してください。
-
-<p align="center">
-  <img src="diagrams/diagram8_supported_platforms.png" alt="ワンインストールで対応するAIコーディングツールを自動検出して設定" width="85%" />
-</p>
-
-特定のプラットフォームのみを設定する場合：
+Python 3.11+ が必要です。
 
 ```bash
-code-review-graph install --platform codex       # Codexのみ設定
-code-review-graph install --platform cursor      # Cursorのみ設定
-code-review-graph install --platform claude-code  # Claude Codeのみ設定
-code-review-graph install --platform kiro         # Kiroのみ設定
+uv tool install code-review-graph      # or: pipx install / pip install code-review-graph
+code-review-graph install              # set up the AI coding tools found on this machine
+code-review-graph build                # parse the codebase
+code-review-graph detect-changes --brief  # see what your last change touches
 ```
 
-Python 3.10以上が必要です。最良の体験のためには [uv](https://docs.astral.sh/uv/) のインストールを推奨します（MCP設定は利用可能な場合 `uvx` を使用し、そうでない場合は `code-review-graph` コマンドに直接フォールバックします）。
-
-セットアップ後、プロジェクトを開いてAIアシスタントに聞いてみましょう：
+エディタやツールを再起動し、プロジェクトを開いて、アシスタントにこう頼みます。
 
 ```
-Build the code review graph for this project
+Review my changes
 ```
 
-初回ビルドは500ファイルのプロジェクトで約10秒です。以降はwatchモードや対応しているプラットフォームフックでグラフを自動更新できます。
+`install` は見つかった AI ツールだけを設定します。それぞれに MCP エントリを書き込み、ツールが対応していればフック、スキル、ルールファイルへの説明も加えます。`install --dry-run` は各変更を示すだけで、何も書き込みません。MCP エントリとフックは `install` を実行した code-review-graph を動かすので、アップグレードしたら `install` をもう一度実行してください。`code-review-graph uninstall` ですべて元に戻せます（[オプション](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#uninstall)）。`code-review-graph doctor` は設定を調べるだけで、何も変えません。詳しくは[ユーザーガイド](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#installation)にあります。
+
+古いリリースからアップグレードする場合は、`install` をもう一度実行し、`build` を 1 回実行してください。[アップグレード](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#upgrading)を参照してください。
+
+### 対応プラットフォーム
+
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram8_supported_platforms.png" alt="一度のインストールで全プラットフォーム対応: Codex、Claude Code、CodeBuddy Code、Cursor、Windsurf、Zed、Continue、OpenCode、MiMo Code、Antigravity、Gemini CLI、Qwen Code、Qoder、Kiro、GitHub Copilot、GitHub Copilot CLI、Hermes Agent、DeepSeek Harness を検出" width="85%" /></p>
+
+1 つのプラットフォームだけを設定するには、`--platform` に `codex`、`claude-code`、`cursor`、`windsurf`、`zed`、`continue`、`opencode`、`mimo`、`antigravity`、`gemini-cli`、`qwen`、`kiro`、`qoder`、`copilot`、`copilot-cli`、`codebuddy`、`hermes`、`dsh` のいずれかを渡します。
+
+```bash
+code-review-graph install --platform cursor
+code-review-graph install --platform codebuddy
+```
+
+この方法で指定したプラットフォームは、`install` が見つけられなくても設定されます。各プラットフォームが設定をどこに置くかは[ユーザーガイド](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-platforms)にあります。
 
 ---
 
 ## 仕組み
 
-<p align="center">
-  <img src="diagrams/diagram7_mcp_integration_flow.png" alt="AIアシスタントがグラフを活用する流れ：ユーザーがレビューを依頼、AIがMCPツールを確認、グラフが影響範囲とリスクスコアを返却、AIは必要なものだけを読む" width="80%" />
-</p>
+Tree-sitter がコードを解析し、ノード（関数、クラス、インポート）とエッジ（呼び出し、継承、テスト）のグラフにします。レビューを頼むと、アシスタントは読むべき最小のファイル集合をグラフに問い合わせます。
 
-リポジトリはTree-sitterでASTに解析され、ノード（関数、クラス、インポート）とエッジ（呼び出し、継承、テストカバレッジ）のグラフとしてSQLiteに保存されます。レビュー時にはこのグラフを参照して、AIアシスタントが読むべきファイルの最小セットを算出します。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram7_mcp_integration_flow.png" alt="アシスタントがグラフを使う流れ: ユーザーがレビューを依頼し、アシスタントが MCP ツールを呼び、グラフが影響範囲とリスクスコアを返し、アシスタントは影響のあるファイルだけを読む" width="80%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram2_architecture_pipeline.png" alt="アーキテクチャパイプライン：リポジトリ → Tree-sitterパーサー → SQLiteグラフ → 影響範囲 → 最小レビューセット" width="100%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram2_architecture_pipeline.png" alt="アーキテクチャのパイプライン: リポジトリ → Tree-sitter パーサー → SQLite グラフ → 影響範囲 → 最小レビュー集合" width="100%" /></p>
 
-### 影響範囲分析（ブラストラディウス）
+### 影響範囲の分析
 
-ファイルが変更されると、グラフは影響を受ける可能性のあるすべての呼び出し元、依存先、テストをトレースします。これが変更の「影響範囲（ブラストラディウス）」です。AIはプロジェクト全体をスキャンする代わりに、これらのファイルだけを読みます。
+ファイルが変わると、グラフは変更が届きうる呼び出し元、依存先、テストをすべて見つけ、リスクを採点します。アシスタントはプロジェクト全体ではなく、それらのファイルを読みます。
 
-<p align="center">
-  <img src="diagrams/diagram3_blast_radius.png" alt="影響範囲の可視化：login()への変更が呼び出し元、依存先、テストにどう伝播するか" width="70%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram3_blast_radius.png" alt="影響範囲: login() の変更が呼び出し元、依存先、テストへ波及する" width="70%" /></p>
 
-### 2秒以内のインクリメンタル更新
+### 増分更新
 
-フックまたはwatchモードを有効にすると、ファイル保存や対応しているコミットフックでインクリメンタル更新が起動します。グラフは変更ファイルの差分を取り、グラフ自身のインポート／呼び出しエッジから依存先を特定し、SHA-256ハッシュが実際に変化したファイルだけを再解析します。2,900ファイルのプロジェクトでも2秒以内で再インデックスが完了します。
+Git のフック、エディタのフック、watch モードがグラフを最新に保ちます。更新のたびに、SHA-256 ハッシュが変わったファイルだけを解析し直し、それに依存するファイルをグラフから見つけます。django（約 3,000 ファイル）では 2 ファイルの編集が約 2.5 秒で済み、その大半は起動時間です（[計測方法](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md#incremental-update-latency)）。
 
-<p align="center">
-  <img src="diagrams/diagram4_incremental_update.png" alt="インクリメンタル更新フロー：フックまたはwatch更新がgit diffを起動し、グラフのエッジから依存先を検出、SHA-256ハッシュが変化したファイルだけを再解析" width="90%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram4_incremental_update.png" alt="増分更新の流れ: フックまたは watch の更新が git diff を起動し、グラフのエッジから依存先を見つけ、SHA-256 ハッシュが変わったファイルだけを再解析する" width="90%" /></p>
 
-### コードベース全体か、狙いを定めた回答か
+### 対応言語
 
-リポジトリが大きいほどトークンの無駄は深刻になります。グラフはコーパス全体をモデルに渡すのではなく、回答に必要な部分だけを返します。このリポジトリでは208,821のソーストークンが、質問あたり約3,190トークンになります。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram9_language_coverage.png" alt="カテゴリ別の言語カバレッジ: Web、バックエンド、システム、モバイル、スクリプト、シェル、ドメイン、設定、その他、加えて Jupyter と Databricks のノートブック" width="90%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram6_monorepo_funnel.png" alt="code-review-graphリポジトリ：208,821のソーストークンが約3,190トークンのグラフ回答に収束 — 質問あたりのトークンは68分の1" width="80%" />
-</p>
+Python、JavaScript と TypeScript、Go、Rust、Java、C と C++、C#、Ruby、Kotlin、Swift、PHP など多数に加え、Jupyter と Databricks のノートブック、Terraform、Ansible、YAML、JSON、HTML などのファイルにも対応します。全一覧と、それぞれで何をインデックスするかは[ユーザーガイド](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-languages)にあります。
 
-### 幅広い言語対応 + Jupyterノートブック
+一覧にない言語は、`.code-review-graph/languages.toml` でファイル拡張子を同梱の Tree-sitter 文法に対応づけてください。[カスタム言語](https://github.com/tirth8205/code-review-graph/blob/main/docs/CUSTOM_LANGUAGES.md)を参照してください。
 
-<p align="center">
-  <img src="diagrams/diagram9_language_coverage.png" alt="カテゴリ別の言語サポート：Web、バックエンド、システム、モバイル、スクリプト、シェル、ドメイン、その他、さらにJupyter/Databricksノートブック対応" width="90%" />
-</p>
+### GitHub Action
 
-現在のパーサーが対応する範囲で、関数、クラス、インポート、呼び出し箇所、継承、テスト検出を抽出します。利用できる場合はTree-sitterを使い、必要な箇所では専用のフォールバック解析を使います。対応範囲には Python、JavaScript/TypeScript/TSX、Go、Rust、Java、C/C++、C#、Ruby、Kotlin、Swift、PHP、Scala、Solidity、Dart、R、Perl、Lua/Luau、Objective-C、shell scripts、Elixir、Zig、PowerShell、Julia、ReScript、GDScript、Nix、Verilog/SystemVerilog、SQL、Vue/Svelte SFC、TypeScriptパーサーで扱うAstroファイル、Jupyter/Databricksノートブック（`.ipynb`）、Perl XSファイル（`.xs`）が含まれます。
+同じレビューが CI でも動きます。Action はあなたのランナー上でグラフを作り、コードをどこにも送りません。プルリクエストごとに 1 件のコメントを、リスクスコア、影響を受けるフロー、テストの穴で最新に保ちます。`fail-on-risk` 入力を使うと、マージの関門にできます。
+
+```yaml
+# .github/workflows/code-review-graph.yml
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: tirth8205/code-review-graph@v2.4.0.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+入力、リスクレベル、キャッシュ、フォークからのプルリクエストの設定は [GitHub Action ガイド](https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md)にあります。
 
 ---
 
 ## ベンチマーク
 
-<p align="center">
-  <img src="diagrams/diagram5_benchmark_board.png" alt="6つの実リポジトリでのベンチマーク：質問あたりのトークン削減率は中央値で約65倍（最大376倍）、グラフ由来の正解データに対する平均F1は0.71" width="85%" />
-</p>
+6 つのオープンソースリポジトリで、グラフの回答はコードベース全体を読む場合よりトークンが約 **63 倍**少なくなります（中央値。範囲は 35 倍から 358 倍で、358 倍は最大の fastapi）。grep して上位 3 ファイルを読むエージェントと比べると、最新の計測での中央値は **6.65 倍**でした。
 
-すべての数値は6つの実際のオープンソースリポジトリ（合計13コミット）に対する自動評価ランナーの結果です。`code-review-graph eval --all` で再現可能です。完全な再現手順と正規の数値は [`docs/REPRODUCING.md`](docs/REPRODUCING.md) をご覧ください。
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram5_benchmark_board.png" alt="6 リポジトリのベンチマーク: 1 質問あたりのトークン削減の中央値は約 63 倍（最大 358 倍）、グラフ由来の正解に対する影響分析の平均 F1 は 0.69" width="85%" /></p>
 
-> 詳細なベンチマーク結果（トークン効率、影響精度、ビルド性能、既知の制限事項）については [英語版README](README.md) を参照してください。
+| リポジトリ | スナップショット SHA | コードベース全体（トークン） | グラフの回答（トークン） | 削減率 |
+|------|---|-----------------:|----------------:|----------:|
+| fastapi | `22381558` | 948,793 | 2,653 | **357.6x** |
+| flask | `a29f88ce` | 143,594 | 2,196 | **65.4x** |
+| code-review-graph | `84bde354` | 208,821 | 3,190 | **65.5x** |
+| gin | `5c00df8a` | 166,868 | 2,766 | **60.3x** |
+| httpx | `b55d4635` | 142,356 | 2,661 | **53.5x** |
+| express | `b4ab7d65` | 136,052 | 3,936 | **34.6x** |
 
----
+各行は 5 つのサンプル質問の平均で、2026-08-02 に固定した SHA で crg 2.3.7 を使って計測しました。`code-review-graph` の行は古いスナップショットで、今のリポジトリはずっと大きくなっています。
 
-## 機能一覧
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram6_monorepo_funnel.png" alt="code-review-graph の 84bde354 スナップショット: 208,821 のソーストークンが約 3,190 トークンのグラフ応答に絞り込まれ、1 質問あたりのトークンが約 65 分の 1 になる" width="80%" /></p>
 
-| 機能 | 詳細 |
-|------|------|
-| **インクリメンタル更新** | 変更されたファイルのみを再解析。更新は2秒以内に完了。 |
-| **幅広い言語対応 + ノートブック** | Python, JavaScript/TypeScript/TSX, Go, Rust, Java, C/C++, C#, Ruby, Kotlin, Swift, PHP, Scala, Solidity, Dart, R, Perl, Lua/Luau, Objective-C, shell, Elixir, Zig, PowerShell, Julia, ReScript, GDScript, Nix, Verilog/SystemVerilog, SQL, Vue/Svelte SFCs, Astro files parsed as TypeScript, Jupyter/Databricks (.ipynb) |
-| **影響範囲分析** | 変更によって影響を受ける可能性のある関数、クラス、ファイルを表示 |
-| **自動更新フック** | ファイル編集やgitコミットのたびに手動操作なしでグラフを更新 |
-| **セマンティック検索** | sentence-transformers、Google Gemini、MiniMax、またはOpenAI互換エンドポイント（本家OpenAI、Azure、new-api、LiteLLM、vLLM、LocalAI）によるオプションのベクトル埋め込み |
-| **インタラクティブ可視化** | D3.js力学レイアウトグラフ。検索、コミュニティ凡例切替、次数スケーリングノード対応 |
-| **ハブ・ブリッジ検出** | 最も接続の多いノードと媒介中心性によるアーキテクチャのボトルネックを発見 |
-| **サプライズスコアリング** | 予期しない結合を検出：コミュニティ間、言語間、周辺からハブへのエッジ |
-| **ナレッジギャップ分析** | 孤立ノード、テストされていないホットスポット、薄いコミュニティ、構造的弱点を特定 |
-| **レビュー質問の自動生成** | グラフ分析（ブリッジ、ハブ、サプライズ）からレビュー質問を自動生成 |
-| **エッジ信頼度** | エッジに3段階の信頼度スコアリング（EXTRACTED/INFERRED/AMBIGUOUS）とfloatスコア |
-| **グラフ走査** | 任意のノードからBFS/DFSで自由に探索。深さとトークン予算を設定可能 |
-| **エクスポート形式** | GraphML（Gephi/yEd）、Neo4j Cypher、Obsidianボールト（ウィキリンク付き）、SVG静的グラフ |
-| **グラフ差分** | グラフのスナップショットを時系列で比較：ノード・エッジの追加/削除、コミュニティの変更 |
-| **トークンベンチマーク** | ナイーブな全ファイル読み込みとグラフクエリのトークン数を質問ごとに比較 |
-| **メモリループ** | Q&A結果をMarkdownとして保存し再取り込み。クエリからグラフが成長 |
-| **コミュニティ自動分割** | グラフの25%を超えるコミュニティはLeidenアルゴリズムで再帰的に分割 |
-| **実行フロー** | エントリーポイントからの呼び出しチェーンを重み付き重要度でソートしてトレース |
-| **コミュニティ検出** | Leidenアルゴリズムで関連コードをクラスタリング。大規模グラフ向け解像度スケーリング対応 |
-| **アーキテクチャ概要** | コミュニティ構造から自動生成されるアーキテクチャマップ（結合度警告付き） |
-| **リスクスコア付きレビュー** | `detect_changes` が差分を影響する関数、フロー、テストギャップにマッピング |
-| **リファクタリングツール** | リネームプレビュー、フレームワーク対応のデッドコード検出、コミュニティ駆動の提案 |
-| **Wiki生成** | コミュニティ構造からMarkdown Wikiを自動生成 |
-| **マルチリポジトリ管理** | 複数リポジトリを登録し、横断検索が可能 |
-| **MCPプロンプト** | 5つのワークフローテンプレート：レビュー、アーキテクチャ、デバッグ、オンボーディング、マージ前チェック |
-| **全文検索** | FTS5によるハイブリッド検索（キーワードとベクトル類似度の組み合わせ） |
-| **ローカルストレージ** | `.code-review-graph/` 内のSQLiteファイル。コアのグラフ保存に外部DBやクラウドサービスは不要。 |
-| **ウォッチモード** | 作業中にグラフを継続的に更新 |
+すべての数字、リポジトリごとの表、数字を出し直すコマンドは[ベンチマークの再現](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md)にあります。
+
+### 制限
+
+- **影響分析の「再現率 1.0」は循環している。** 正解は予測器が辿るのと同じグラフのエッジから作られているので、上限にすぎません。
+- **小さな単一ファイルの変更。** ささいな編集では、グラフの文脈のほうがファイルを読むより高くつくことがあります。
+- **検索の順位付け。** キーワード検索はたいてい正しい結果を上位に出しますが、順位付けには改善が必要です。
+- **フロー検出。** エントリポイントの検出は Python と PHP/Laravel で最も強く、JavaScript と Go には改善が必要です。
+- **適合率と再現率。** 影響分析は影響を受けうるファイルを挙げるので、大きなグラフでは偽陽性が出ます。
 
 ---
 
 ## 使い方
 
-<details>
-<summary><strong>スラッシュコマンド</strong></summary>
-<br>
-
-| コマンド | 説明 |
-|---------|------|
-| `/code-review-graph:build-graph` | コードグラフのビルドまたは再ビルド |
-| `/code-review-graph:review-delta` | 最後のコミット以降の変更をレビュー |
-| `/code-review-graph:review-pr` | 影響範囲分析付きのフルPRレビュー |
-
-</details>
-
-<details>
-<summary><strong>CLIリファレンス</strong></summary>
-<br>
+グラフを構築すれば、アシスタントは自分でそれを使います。シェルからは次のように使います。
 
 ```bash
-code-review-graph install          # 全プラットフォームを自動検出して設定
-code-review-graph install --platform <name>  # 特定のプラットフォームのみ設定
-code-review-graph build            # コードベース全体を解析
-code-review-graph update           # インクリメンタル更新（変更ファイルのみ）
-code-review-graph status           # グラフの統計情報
-code-review-graph watch            # ファイル変更時に自動更新
-code-review-graph visualize        # インタラクティブHTMLグラフを生成
-code-review-graph visualize --format graphml   # GraphML形式でエクスポート
-code-review-graph visualize --format svg       # SVG形式でエクスポート
-code-review-graph visualize --format obsidian  # Obsidianボールトとしてエクスポート
-code-review-graph visualize --format cypher    # Neo4j Cypher形式でエクスポート
-code-review-graph wiki             # コミュニティからMarkdown Wikiを生成
-code-review-graph detect-changes   # リスクスコア付き変更影響分析
-code-review-graph register <path>  # マルチリポジトリレジストリにリポジトリを登録
-code-review-graph unregister <id>  # レジストリからリポジトリを削除
-code-review-graph repos            # 登録済みリポジトリの一覧表示
-code-review-graph eval             # 評価ベンチマークの実行
-code-review-graph serve            # MCPサーバーの起動
+code-review-graph status                          # graph size and health
+code-review-graph update                          # parse only what changed
+code-review-graph watch                           # update on every save
+code-review-graph detect-changes --brief --base main  # review a branch
+code-review-graph visualize                       # interactive HTML graph
+code-review-graph serve                           # MCP server (stdio)
 ```
 
-</details>
+- [すべてのコマンドとフラグ](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#cli-commands)
+- [30 個の MCP ツール、5 つのプロンプト、スキル](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#all-30-tools)
+- [環境変数と埋め込みプロバイダ](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#environment-variables)
+- [Docker または Podman で実行する](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#run-with-docker-or-podman)
+- [`crg-daemon` で複数のリポジトリを監視する](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#multi-repo-daemon)
+- [Token Savings パネル](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#context-savings)
 
-<details>
-<summary><strong>30のMCPツール</strong></summary>
-<br>
+### 任意の依存グループ
 
-グラフのビルド後、AIアシスタントがこれらのツールを自動的に使用します。
-
-| ツール | 説明 |
-|--------|------|
-| `build_or_update_graph_tool` | グラフのビルドまたはインクリメンタル更新 |
-| `run_postprocess_tool` | 実行フロー、コミュニティ、全文検索インデックスの後処理を再実行 |
-| `get_minimal_context_tool` | 超コンパクトなコンテキスト（約100トークン） -- 最初にこれを呼び出す |
-| `get_impact_radius_tool` | 変更ファイルの影響範囲 |
-| `get_review_context_tool` | 構造サマリー付きトークン最適化レビューコンテキスト |
-| `query_graph_tool` | 呼び出し元、呼び出し先、テスト、インポート、継承のクエリ |
-| `traverse_graph_tool` | 任意のノードからトークン予算付きBFS/DFS走査 |
-| `semantic_search_nodes_tool` | 名前や意味でコードエンティティを検索 |
-| `embed_graph_tool` | セマンティック検索用のベクトル埋め込みを計算 |
-| `list_graph_stats_tool` | グラフのサイズと健全性 |
-| `get_docs_section_tool` | ドキュメントセクションの取得 |
-| `find_large_functions_tool` | 行数閾値を超える関数/クラスの検出 |
-| `list_flows_tool` | 重要度順の実行フロー一覧 |
-| `get_flow_tool` | 単一の実行フローの詳細取得 |
-| `get_affected_flows_tool` | 変更ファイルに影響するフローの検出 |
-| `list_communities_tool` | 検出されたコードコミュニティの一覧 |
-| `get_community_tool` | 単一コミュニティの詳細取得 |
-| `get_architecture_overview_tool` | コミュニティ構造からのアーキテクチャ概要 |
-| `detect_changes_tool` | コードレビュー用のリスクスコア付き変更影響分析 |
-| `get_hub_nodes_tool` | 最も接続の多いノード（アーキテクチャのホットスポット）の検出 |
-| `get_bridge_nodes_tool` | 媒介中心性によるボトルネックの検出 |
-| `get_knowledge_gaps_tool` | 構造的弱点とテストされていないホットスポットの特定 |
-| `get_surprising_connections_tool` | 予期しないコミュニティ間結合の検出 |
-| `get_suggested_questions_tool` | 分析から自動生成されたレビュー質問 |
-| `refactor_tool` | リネームプレビュー、デッドコード検出、提案 |
-| `apply_refactor_tool` | プレビュー済みリファクタリングの適用 |
-| `generate_wiki_tool` | コミュニティからMarkdown Wikiを生成 |
-| `get_wiki_page_tool` | 特定のWikiページの取得 |
-| `list_repos_tool` | 登録済みリポジトリの一覧 |
-| `cross_repo_search_tool` | 全登録リポジトリを横断検索 |
-
-**MCPプロンプト**（5つのワークフローテンプレート）：
-`review_changes`, `architecture_map`, `debug_issue`, `onboard_developer`, `pre_merge_check`
-
-</details>
-
-<details>
-<summary><strong>設定</strong></summary>
-<br>
-
-インデックス対象から除外するパスを指定するには、リポジトリルートに `.code-review-graphignore` ファイルを作成します：
-
-```
-generated/**
-*.generated.ts
-vendor/**
-node_modules/**
-```
-
-注意：gitリポジトリでは追跡対象ファイルのみがインデックスされます（`git ls-files`）。そのため、gitignoreされたファイルは自動的にスキップされます。`.code-review-graphignore` は追跡対象ファイルの除外や、gitが利用できない環境で使用してください。
-
-オプションの依存グループ：
+一部の機能には追加のパッケージが必要です。
 
 ```bash
-pip install "code-review-graph[embeddings]"          # ローカルベクトル埋め込み (sentence-transformers)
-pip install "code-review-graph[google-embeddings]"   # Google Gemini埋め込み
-pip install "code-review-graph[communities]"         # コミュニティ検出 (igraph)
-pip install "code-review-graph[enrichment]"          # Python呼び出し解決の補強 (Jedi)
-pip install "code-review-graph[eval]"                # 評価ベンチマーク (matplotlib)
-pip install "code-review-graph[wiki]"                # LLMサマリー付きWiki生成 (ollama)
-pip install "code-review-graph[all]"                 # 全オプション依存
+pip install "code-review-graph[embeddings]"          # Local vector embeddings (sentence-transformers)
+pip install "code-review-graph[google-embeddings]"   # Google Gemini embeddings
+pip install "code-review-graph[communities]"         # Community detection (igraph)
+pip install "code-review-graph[enrichment]"          # Python call resolution with Jedi (then build --enrich)
+pip install "code-review-graph[eval]"                # Evaluation benchmarks and SVG export (matplotlib)
+pip install "code-review-graph[all]"                 # All optional dependencies
 ```
-
-OpenAI互換の埋め込み（本家OpenAI、Azure、または自前のゲートウェイ: new-api / LiteLLM / vLLM / LocalAI / Ollama openaiモード）は追加インストール不要です。環境変数を設定し、`embed_graph` に `provider="openai"` を渡すだけで動作します：
-
-```bash
-export CRG_OPENAI_BASE_URL=http://127.0.0.1:3000/v1     # または https://api.openai.com/v1
-export CRG_OPENAI_API_KEY=sk-...
-export CRG_OPENAI_MODEL=text-embedding-3-small          # ゲートウェイが提供するモデル名
-# 任意:
-export CRG_OPENAI_DIMENSION=1536                        # 次元を固定（v3モデルは次元削減対応）
-export CRG_OPENAI_BATCH_SIZE=100                        # バッチ上限が厳しいゲートウェイで下げる
-                                                        # （例: Qwen text-embedding-v4 は上限10）
-```
-
-base URLがlocalhost（`127.0.0.1`、`localhost`、`0.0.0.0`、`::1`）を指している場合、クラウドegress警告は自動的にスキップされます。
-
-> **モデル選択のヒント。** `-preview` / `-beta` / `-exp` 付きのmodel ID（例：`google/gemini-embedding-2-preview`）は長期運用には避けてください。preview モデルは重みが変更される（次元が変わると全ノード re-embed 必須）か、予告なく deprecate される可能性があります。安定版 GA モデル推奨：`text-embedding-3-small` / `text-embedding-3-large`（OpenAI）、`Qwen/Qwen3-Embedding-8B`（vLLM / LocalAI 自前ホスト経由）、または `gemini-embedding-001`（ネイティブ Gemini provider 経由、`GOOGLE_API_KEY` が必要）。
->
-> また注意：現状 `code-review-graph` は**関数シグネチャのみ**を埋め込みます（ノードあたり約10トークン、例：`"parse_file function (path: str) returns Tree"`）。長 context で関数 body を理解する能力で差をつけるモデル（Gemini 2 や Qwen3-8B の MTEB-code SOTA スコア）は、この入力長では小型モデルとの差がかなり縮まります。Body / docstring 埋め込みはフォローアップ拡張として追跡中です。
-
-</details>
 
 ---
 
+## FAQ とトラブルシューティング
+
+うまく動かないときは、まず `code-review-graph doctor` を実行してください。AI ツールがグラフについて "written by a newer code-review-graph" と言うときは特にです。PATH 上のすべてのコピー、各 MCP エントリと各フックが動かすバージョン、グラフの状態を示し、何も変えません。そのあと[トラブルシューティング](https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md)を参照してください。
+
+LSP、RAG、grep との比較や、使わないほうがよい場合は [FAQ](https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md) にあります。
+
 ## コントリビュート
+
+プルリクエストは `staging`（既定のブランチ）に出してください。変更は `staging` → `testing` → `main` の順に進み、リリースは `main` からタグを打ちます。昇格は自動では行われず、毎回人がレビューしてマージします。[CONTRIBUTING.md](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#branching-and-promotion) を参照してください。
 
 ```bash
 git clone https://github.com/tirth8205/code-review-graph.git
@@ -319,21 +231,14 @@ pip install -e ".[dev]"
 pytest
 ```
 
-<details>
-<summary><strong>新しい言語の追加</strong></summary>
-<br>
-
-`code_review_graph/parser.py` を編集し、`EXTENSION_TO_LANGUAGE` に拡張子を追加します。合わせて `_CLASS_TYPES`、`_FUNCTION_TYPES`、`_IMPORT_TYPES`、`_CALL_TYPES` にノードタイプのマッピングを追加してください。テストフィクスチャを含めてPRを作成してください。
-
-</details>
+組み込みの言語を追加するには、[言語サポートの追加](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#adding-language-support)を参照してください。
 
 ## ライセンス
 
-MIT。詳細は [LICENSE](LICENSE) を参照してください。
+MIT。[LICENSE](https://github.com/tirth8205/code-review-graph/blob/main/LICENSE) を参照してください。
 
 <p align="center">
 <br>
 <a href="https://code-review-graph.com">code-review-graph.com</a><br><br>
-<code>pip install code-review-graph && code-review-graph install</code><br>
-<sub>Codex、Claude Code、Cursor、Windsurf、Zed、Continue、OpenCode、Antigravity、Gemini CLI、Qwen、Kiro、Qoder、GitHub Copilotなど、対応するAIコーディングツールを自動検出して設定</sub>
+<code>pip install code-review-graph && code-review-graph install</code>
 </p>

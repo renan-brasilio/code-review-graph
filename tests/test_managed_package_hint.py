@@ -80,7 +80,8 @@ class TestManagedPackageNotFound:
         assert result is not None
         assert result["status"] == "not_found"
         assert result["managed_package_namespace"] == "sitetracker"
-        assert any("strk-mcp" in s for s in result["next_tool_suggestions"])
+        assert "strk-mcp" in result["next_step"]
+        assert "next_tool_suggestions" not in result
 
     def test_returns_none_for_unrelated_miss(self, store):
         assert managed_package_not_found(store, "TotallyUnrelatedClass") is None

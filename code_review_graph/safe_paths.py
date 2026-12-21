@@ -19,6 +19,10 @@ components below it are checked.
 
 Writes go to a temporary file in the same directory followed by
 ``os.replace``, which replaces a directory entry rather than following it.
+
+While ``install`` is planning (see :mod:`install_plan`), a validated read or
+write goes through the plan instead of the disk, so ``install --dry-run``
+still writes nothing and a real install writes what it showed.
 """
 
 from __future__ import annotations
@@ -28,6 +32,9 @@ import stat
 import sys
 import tempfile
 from pathlib import Path
+
+from . import install_plan
+from .errors import CodeReviewGraphError
 
 __all__ = [
     "UnsafeRepoPathError",
@@ -39,8 +46,13 @@ __all__ = [
 ]
 
 
-class UnsafeRepoPathError(OSError):
-    """Raised when a repo-scoped path is a symlink or escapes the repo."""
+class UnsafeRepoPathError(CodeReviewGraphError, OSError):
+    """Raised when a repo-scoped path is a symlink or escapes the repo.
+
+    A :class:`~code_review_graph.errors.CodeReviewGraphError`, so the CLI
+    reports it as one ``Error:`` line and the MCP tools as ``status: error``.
+    Also an ``OSError``, which it has been since before that base existed.
+    """
 
 
 def _relative_parts(repo_root: Path, target: Path) -> tuple[Path, tuple[str, ...]]:
@@ -124,6 +136,10 @@ def safe_read_text(repo_root: Path, target: Path, *, encoding: str = "utf-8",
                    errors: str = "strict") -> str | None:
     """Read *target* inside *repo_root*; return ``None`` when it does not exist."""
     checked = check_repo_path(repo_root, target)
+    if install_plan.active() is not None:
+        if not install_plan.exists(checked):
+            return None
+        return install_plan.read_text(checked, encoding=encoding, errors=errors)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(checked, flags)
@@ -150,6 +166,9 @@ def safe_write_text(repo_root: Path, target: Path, content: str, *,
     An existing file's permission bits are preserved; new files get 0644.
     """
     checked = check_repo_path(repo_root, target)
+    if install_plan.active() is not None:
+        install_plan.write_text(checked, content, encoding=encoding)
+        return checked
     root_resolved = Path(repo_root).resolve()
     if checked.parent != root_resolved:
         safe_mkdir(repo_root, checked.parent)

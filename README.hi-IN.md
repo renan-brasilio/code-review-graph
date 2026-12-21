@@ -1,28 +1,19 @@
 <h1 align="center">code-review-graph</h1>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329"
-     target="_blank"
-     rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/23329"
-         alt="tirth8205%2Fcode-review-graph | Trendshift"
-         width="250"
-         height="55" />
-  </a>
-</p>
-
-> **नोट:** यह अनुवाद एक पुराने रिलीज़ पर आधारित है; बेंचमार्क आंकड़े और प्लेटफ़ॉर्म सूचियाँ [अंग्रेज़ी README](README.md) से पीछे हो सकती हैं।
-
-<p align="center">
-  <strong>टोकन बर्बाद करना बंद करें। स्मार्ट रिव्यू शुरू करें।</strong>
+  <a href="https://trendshift.io/repositories/23329?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-23329" target="_blank" rel="noopener noreferrer">
+    <img src="https://trendshift.io/api/badge/repositories/23329" alt="tirth8205%2Fcode-review-graph | Trendshift" width="250" height="55" /></a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh-CN.md">简体中文</a> |
-  <a href="README.ja-JP.md">日本語</a> |
-  <a href="README.ko-KR.md">한국어</a> |
-  <a href="README.hi-IN.md">हिन्दी</a>
+  <strong>एक स्थानीय कोड नॉलेज ग्राफ़, जो MCP के ज़रिए AI कोडिंग टूल्स को सटीक रिव्यू संदर्भ देता है।</strong>
+</p>
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.md">English</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.zh-CN.md">简体中文</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ja-JP.md">日本語</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.ko-KR.md">한국어</a> |
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/README.hi-IN.md">हिन्दी</a>
 </p>
 
 <p align="center">
@@ -30,284 +21,207 @@
   <a href="https://pepy.tech/project/code-review-graph"><img src="https://img.shields.io/pepy/dt/code-review-graph?style=flat-square" alt="Downloads"></a>
   <a href="https://github.com/tirth8205/code-review-graph/stargazers"><img src="https://img.shields.io/github/stars/tirth8205/code-review-graph?style=flat-square" alt="Stars"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="MIT Licence"></a>
-  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg?style=flat-square" alt="Python 3.10+"></a>
+  <a href="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml"><img src="https://github.com/tirth8205/code-review-graph/actions/workflows/ci.yml/badge.svg?branch=staging" alt="CI"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.11%2B-blue.svg?style=flat-square" alt="Python 3.11+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-compatible-green.svg?style=flat-square" alt="MCP"></a>
   <a href="https://code-review-graph.com"><img src="https://img.shields.io/badge/website-code--review--graph.com-blue?style=flat-square" alt="Website"></a>
   <a href="https://discord.gg/3p58KXqGFN"><img src="https://img.shields.io/badge/discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md">उपयोग</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md">कमांड</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md">सामान्य प्रश्न</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md">समस्या निवारण</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/FEATURES.md">नया क्या है</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/CHANGELOG.md">बदलाव सूची</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md">GitHub Action</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md">बेंचमार्क</a> ·
+  <a href="https://github.com/tirth8205/code-review-graph/blob/main/docs/INDEX.md">सभी दस्तावेज़</a>
+</p>
+
 <br>
 
-AI कोडिंग टूल्स रिव्यू टास्क में आपके कोडबेस के बड़े हिस्से दोबारा पढ़ सकते हैं। `code-review-graph` इस समस्या को हल करता है। यह [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) से आपके कोड का स्ट्रक्चरल मैप बनाता है, बदलावों को इंक्रीमेंटली ट्रैक करता है, और [MCP](https://modelcontextprotocol.io/) के ज़रिए आपके AI असिस्टेंट को सटीक कॉन्टेक्स्ट देता है ताकि वह केवल ज़रूरी कोड ही पढ़े।
+एक बदलाव का रिव्यू करने के लिए AI कोडिंग टूल अक्सर कोडबेस का बड़ा हिस्सा दोबारा पढ़ते हैं। `code-review-graph` [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) से कोड का नक्शा बनाता है, आपके काम करते-करते उसे अद्यतन रखता है, और [MCP](https://modelcontextprotocol.io/) के ज़रिए छोटा, सटीक संदर्भ देता है, ताकि असिस्टेंट सिर्फ़ वही फ़ाइलें पढ़े जिन्हें बदलाव छूता है।
 
-<p align="center">
-  <img src="diagrams/diagram1_before_vs_after.png" alt="टोकन समस्या: flask का पूरा कॉर्पस पढ़ने में 143,594 टोकन लगते हैं, ग्राफ का उत्तर 2,196 टोकन में — 71.0 गुना कम" width="85%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram1_before_vs_after.png" alt="टोकन की समस्या: flask का पूरा कॉर्पस पढ़ने पर 143,594 टोकन लगते हैं, ग्राफ़ का उत्तर 2,196 टोकन लेता है (65 गुना कम)" width="85%" /></p>
+
+**यह क्या करता है**
+
+- **आपके कोड का नक्शा बनाता है।** फ़ंक्शन, क्लास, इम्पोर्ट, कॉल और टेस्ट मिलकर एक ग्राफ़ बनते हैं।
+- **बताता है कि बदलाव क्या तोड़ सकता है।** जिन कॉलर, आश्रितों और टेस्ट तक वह पहुँच सकता है, जोखिम स्कोर के साथ।
+- **अद्यतन रहता है।** हुक और watch मोड सिर्फ़ बदली हुई फ़ाइलों को दोबारा पार्स करते हैं।
+- **आपके AI टूल के साथ काम करता है।** एक `install` हर मिले टूल को सेट कर देता है।
+- **आपकी मशीन पर रहता है।** एक SQLite फ़ाइल, कोई क्लाउड सेवा नहीं; क्लाउड एम्बेडिंग तभी चलती हैं जब आप चालू करें।
 
 ---
 
-## त्वरित शुरुआत
+## जल्दी शुरुआत
+
+Python 3.11+ चाहिए।
 
 ```bash
-pip install code-review-graph                     # या: pipx install code-review-graph
-code-review-graph install          # सभी समर्थित प्लेटफ़ॉर्म को स्वचालित रूप से पहचानता और कॉन्फ़िगर करता है
-code-review-graph build            # अपना कोडबेस पार्स करें
+uv tool install code-review-graph      # or: pipx install / pip install code-review-graph
+code-review-graph install              # set up the AI coding tools found on this machine
+code-review-graph build                # parse the codebase
+code-review-graph detect-changes --brief  # see what your last change touches
 ```
 
-एक कमांड सब कुछ सेट कर देता है। `install` पहचान लेता है कि आपके पास कौन से AI कोडिंग टूल हैं, प्रत्येक के लिए सही MCP कॉन्फ़िगरेशन लिखता है, और आपके प्लेटफ़ॉर्म रूल्स में ग्राफ-अवेयर निर्देश जोड़ता है। यह स्वचालित रूप से पहचानता है कि आपने `uvx` या `pip`/`pipx` से इंस्टॉल किया है और उसके अनुसार कॉन्फ़िग बनाता है। इंस्टॉल के बाद अपना एडिटर/टूल रीस्टार्ट करें।
+एडिटर या टूल को फिर से शुरू करें, फिर प्रोजेक्ट खोलें और असिस्टेंट से कहें:
 
-<p align="center">
-  <img src="diagrams/diagram8_supported_platforms.png" alt="एक इंस्टॉल में समर्थित AI कोडिंग टूल्स को स्वचालित रूप से पहचानता और कॉन्फ़िगर करता है" width="85%" />
-</p>
+```
+Review my changes
+```
 
-किसी विशेष प्लेटफ़ॉर्म को टार्गेट करने के लिए:
+`install` सिर्फ़ उन्हीं AI टूल को सेट करता है जो उसे मिलते हैं: हर एक के लिए एक MCP प्रविष्टि, और जहाँ टूल समर्थन करता है वहाँ हुक, स्किल और नियम फ़ाइल में एक नोट। `install --dry-run` हर बदलाव दिखाता है और कुछ नहीं लिखता। MCP प्रविष्टि और हुक code-review-graph की वही कॉपी चलाते हैं जिसने `install` चलाया, इसलिए अपग्रेड के बाद `install` फिर से चलाएँ। `code-review-graph uninstall` सब कुछ वापस कर देता है ([विकल्प](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#uninstall)), और `code-review-graph doctor` सेटअप जाँचता है और कुछ नहीं बदलता। पूरी जानकारी [उपयोग गाइड](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#installation) में है।
+
+पुराने रिलीज़ से अपग्रेड कर रहे हैं? `install` फिर से चलाएँ और एक बार `build` चलाएँ; देखें [अपग्रेड करना](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#upgrading)।
+
+### समर्थित प्लेटफ़ॉर्म
+
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram8_supported_platforms.png" alt="एक इंस्टॉल, हर प्लेटफ़ॉर्म: Codex, Claude Code, CodeBuddy Code, Cursor, Windsurf, Zed, Continue, OpenCode, MiMo Code, Antigravity, Gemini CLI, Qwen Code, Qoder, Kiro, GitHub Copilot, GitHub Copilot CLI, Hermes Agent और DeepSeek Harness को पहचानता है" width="85%" /></p>
+
+सिर्फ़ एक प्लेटफ़ॉर्म सेट करने के लिए `--platform` के साथ `codex`, `claude-code`, `cursor`, `windsurf`, `zed`, `continue`, `opencode`, `mimo`, `antigravity`, `gemini-cli`, `qwen`, `kiro`, `qoder`, `copilot`, `copilot-cli`, `codebuddy`, `hermes` या `dsh` में से कोई एक दें:
 
 ```bash
-code-review-graph install --platform codex       # केवल Codex कॉन्फ़िगर करें
-code-review-graph install --platform cursor      # केवल Cursor कॉन्फ़िगर करें
-code-review-graph install --platform claude-code  # केवल Claude Code कॉन्फ़िगर करें
-code-review-graph install --platform kiro         # केवल Kiro कॉन्फ़िगर करें
+code-review-graph install --platform cursor
+code-review-graph install --platform codebuddy
 ```
 
-Python 3.10+ आवश्यक है। सबसे अच्छे अनुभव के लिए [uv](https://docs.astral.sh/uv/) इंस्टॉल करें (MCP कॉन्फ़िग उपलब्ध होने पर `uvx` का उपयोग करेगा, अन्यथा सीधे `code-review-graph` कमांड पर फ़ॉलबैक करेगा)।
-
-फिर अपना प्रोजेक्ट खोलें और अपने AI असिस्टेंट से कहें:
-
-```
-Build the code review graph for this project
-```
-
-प्रारंभिक बिल्ड 500 फ़ाइलों के प्रोजेक्ट के लिए लगभग 10 सेकंड लेता है। उसके बाद, watch mode और समर्थित platform hooks से ग्राफ स्वचालित रूप से अपडेट हो सकता है।
+इस तरह नाम दिया गया प्लेटफ़ॉर्म तब भी सेट होता है जब `install` उसे न ढूँढ पाए। हर एक अपना कॉन्फ़िग कहाँ रखता है, यह [उपयोग गाइड](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-platforms) में है।
 
 ---
 
 ## यह कैसे काम करता है
 
-<p align="center">
-  <img src="diagrams/diagram7_mcp_integration_flow.png" alt="आपका AI असिस्टेंट ग्राफ का उपयोग कैसे करता है: यूज़र रिव्यू मांगता है, AI MCP टूल्स चेक करता है, ग्राफ ब्लास्ट रेडियस और रिस्क स्कोर लौटाता है, AI केवल ज़रूरी कोड पढ़ता है" width="80%" />
-</p>
+Tree-sitter कोड को नोड (फ़ंक्शन, क्लास, इम्पोर्ट) और एज (कॉल, इनहेरिटेंस, टेस्ट) के ग्राफ़ में पार्स करता है। जब आप रिव्यू माँगते हैं, तो असिस्टेंट ग्राफ़ से वह सबसे छोटा फ़ाइल समूह पूछता है जिसे उसे पढ़ना है।
 
-आपकी रिपॉज़िटरी को Tree-sitter से AST में पार्स किया जाता है, नोड्स (फ़ंक्शन, क्लासेज़, इम्पोर्ट्स) और एज़ेज़ (कॉल्स, इनहेरिटेंस, टेस्ट कवरेज) के ग्राफ के रूप में स्टोर किया जाता है, और फिर रिव्यू के समय क्वेरी करके उन फ़ाइलों का न्यूनतम सेट निकाला जाता है जो आपके AI असिस्टेंट को पढ़ने की ज़रूरत है।
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram7_mcp_integration_flow.png" alt="असिस्टेंट ग्राफ़ का उपयोग कैसे करता है: उपयोगकर्ता रिव्यू माँगता है, असिस्टेंट MCP टूल बुलाता है, ग्राफ़ प्रभाव क्षेत्र और जोखिम स्कोर लौटाता है, असिस्टेंट सिर्फ़ प्रभावित फ़ाइलें पढ़ता है" width="80%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram2_architecture_pipeline.png" alt="आर्किटेक्चर पाइपलाइन: रिपॉज़िटरी से Tree-sitter पार्सर, SQLite ग्राफ, ब्लास्ट रेडियस, न्यूनतम रिव्यू सेट" width="100%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram2_architecture_pipeline.png" alt="आर्किटेक्चर पाइपलाइन: रिपॉज़िटरी → Tree-sitter पार्सर → SQLite ग्राफ़ → प्रभाव क्षेत्र → न्यूनतम रिव्यू समूह" width="100%" /></p>
 
-### ब्लास्ट-रेडियस विश्लेषण
+### प्रभाव क्षेत्र का विश्लेषण
 
-जब कोई फ़ाइल बदलती है, तो ग्राफ हर कॉलर, डिपेंडेंट, और टेस्ट को ट्रेस करता है जो प्रभावित हो सकता है। यह बदलाव का "ब्लास्ट रेडियस" है। आपका AI पूरे प्रोजेक्ट को स्कैन करने की बजाय केवल इन फ़ाइलों को पढ़ता है।
+जब कोई फ़ाइल बदलती है, तो ग्राफ़ हर वह कॉलर, आश्रित और टेस्ट ढूँढता है जिस तक बदलाव पहुँच सकता है, और जोखिम का स्कोर देता है। असिस्टेंट पूरे प्रोजेक्ट के बजाय वही फ़ाइलें पढ़ता है।
 
-<p align="center">
-  <img src="diagrams/diagram3_blast_radius.png" alt="ब्लास्ट रेडियस विज़ुअलाइज़ेशन: login() में बदलाव कॉलर्स, डिपेंडेंट्स, और टेस्ट्स तक कैसे फैलता है" width="70%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram3_blast_radius.png" alt="प्रभाव क्षेत्र: login() में बदलाव कॉलर, आश्रितों और टेस्ट तक फैलता है" width="70%" /></p>
 
-### इंक्रीमेंटल अपडेट < 2 सेकंड में
+### इंक्रीमेंटल अपडेट
 
-हुक्स या watch mode सक्षम होने पर फ़ाइल सेव और समर्थित commit hooks incremental updates शुरू करते हैं। ग्राफ बदली हुई फ़ाइलों का डिफ़ लेता है, अपने ही import और call एजेज़ के ज़रिए उनके डिपेंडेंट्स ढूंढता है, और केवल उन्हीं फ़ाइलों को री-पार्स करता है जिनका SHA-256 हैश वास्तव में बदला है। 2,900 फ़ाइलों का प्रोजेक्ट 2 सेकंड से कम में री-इंडेक्स होता है।
+Git हुक, एडिटर हुक और watch मोड ग्राफ़ को अद्यतन रखते हैं। हर अपडेट सिर्फ़ उन्हीं फ़ाइलों को दोबारा पार्स करता है जिनका SHA-256 हैश बदला है, और ग्राफ़ से उन पर निर्भर फ़ाइलें ढूँढता है। django (लगभग 3,000 फ़ाइलें) पर दो फ़ाइलों के संपादन में लगभग 2.5 सेकंड लगते हैं, जिनमें से ज़्यादातर प्रोसेस के शुरू होने का समय है ([यह कैसे मापा गया](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md#incremental-update-latency))।
 
-<p align="center">
-  <img src="diagrams/diagram4_incremental_update.png" alt="इंक्रीमेंटल अपडेट फ़्लो: हुक या watch अपडेट git diff चलाता है, ग्राफ एजेज़ से डिपेंडेंट्स मिलते हैं, और केवल वही फ़ाइलें री-पार्स होती हैं जिनका SHA-256 हैश बदला है" width="90%" />
-</p>
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram4_incremental_update.png" alt="इंक्रीमेंटल अपडेट प्रवाह: हुक या watch अपडेट git diff चलाता है, ग्राफ़ के एज से आश्रित मिलते हैं, और सिर्फ़ वही फ़ाइलें दोबारा पार्स होती हैं जिनका SHA-256 हैश बदला है" width="90%" /></p>
 
-### पूरा कोडबेस या लक्षित उत्तर?
+### भाषाएँ
 
-रिपॉज़िटरी जितनी बड़ी, टोकन की बर्बादी उतनी ही ज़्यादा चुभती है। पूरा कॉर्पस मॉडल को देने के बजाय ग्राफ उसका केवल उत्तर-भर हिस्सा लौटाता है: इस रिपॉज़िटरी में 208,821 सोर्स टोकन प्रति प्रश्न लगभग 3,190 टोकन बन जाते हैं।
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram9_language_coverage.png" alt="श्रेणी के अनुसार भाषा कवरेज: वेब, बैकएंड, सिस्टम्स, मोबाइल, स्क्रिप्टिंग, शेल, डोमेन, कॉन्फ़िग और अन्य, साथ में Jupyter और Databricks नोटबुक" width="90%" /></p>
 
-<p align="center">
-  <img src="diagrams/diagram6_monorepo_funnel.png" alt="code-review-graph रिपॉज़िटरी: 208,821 सोर्स टोकन सिमटकर लगभग 3,190 टोकन के ग्राफ उत्तर बनते हैं — प्रति प्रश्न 68 गुना कम टोकन" width="80%" />
-</p>
+Python, JavaScript और TypeScript, Go, Rust, Java, C और C++, C#, Ruby, Kotlin, Swift, PHP और बहुत सी और भाषाएँ, साथ में Jupyter और Databricks नोटबुक, और Terraform, Ansible, YAML, JSON तथा HTML जैसी फ़ाइलें। पूरी सूची, और हर एक में क्या इंडेक्स होता है, [उपयोग गाइड](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#supported-languages) में है।
 
-### व्यापक भाषा सपोर्ट + Jupyter नोटबुक
+जो भाषा सूची में नहीं है, उसके फ़ाइल एक्सटेंशन को `.code-review-graph/languages.toml` में साथ आए किसी Tree-sitter व्याकरण से जोड़ें; देखें [कस्टम भाषाएँ](https://github.com/tirth8205/code-review-graph/blob/main/docs/CUSTOM_LANGUAGES.md)।
 
-<p align="center">
-  <img src="diagrams/diagram9_language_coverage.png" alt="श्रेणी के अनुसार भाषा सपोर्ट: वेब, बैकेंड, सिस्टम्स, मोबाइल, स्क्रिप्टिंग, शेल्स, डोमेन, अन्य, और Jupyter/Databricks नोटबुक सपोर्ट" width="90%" />
-</p>
+### GitHub Action
 
-मौजूदा पार्सर जिन सतहों को सपोर्ट करता है, उनमें फ़ंक्शन, क्लासेज़, इम्पोर्ट्स, कॉल साइट्स, इनहेरिटेंस, और टेस्ट डिटेक्शन के लिए स्ट्रक्चरल एक्सट्रैक्शन मिलता है। जहाँ उपलब्ध हो वहाँ Tree-sitter इस्तेमाल होता है, और ज़रूरत पड़ने पर targeted fallback parsers इस्तेमाल होते हैं। सपोर्ट में Python, JavaScript/TypeScript/TSX, Go, Rust, Java, C/C++, C#, Ruby, Kotlin, Swift, PHP, Scala, Solidity, Dart, R, Perl, Lua/Luau, Objective-C, shell scripts, Elixir, Zig, PowerShell, Julia, ReScript, GDScript, Nix, Verilog/SystemVerilog, SQL, Vue/Svelte SFCs, TypeScript parser से parse होने वाली Astro files, Jupyter/Databricks नोटबुक (`.ipynb`), और Perl XS फ़ाइलें (`.xs`) शामिल हैं।
+यही रिव्यू CI में भी चलता है। Action आपके रनर पर ही ग्राफ़ बनाता है, कोई कोड कहीं नहीं भेजता, और हर पुल रिक्वेस्ट पर एक टिप्पणी को जोखिम स्कोर, प्रभावित प्रवाह और टेस्ट की कमियों के साथ अद्यतन रखता है। `fail-on-risk` इनपुट इसे मर्ज गेट बना देता है।
+
+```yaml
+# .github/workflows/code-review-graph.yml
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: tirth8205/code-review-graph@v2.4.0.1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+```
+
+इनपुट, जोखिम स्तर, कैशिंग और fork से आई पुल रिक्वेस्ट का सेटअप [GitHub Action गाइड](https://github.com/tirth8205/code-review-graph/blob/main/docs/GITHUB_ACTION.md) में है।
 
 ---
 
 ## बेंचमार्क
 
-<p align="center">
-  <img src="diagrams/diagram5_benchmark_board.png" alt="6 वास्तविक रिपॉज़िटरीज़ पर बेंचमार्क: प्रति प्रश्न टोकन कमी का माध्य लगभग 65 गुना (अधिकतम 376 गुना), ग्राफ-आधारित ग्राउंड ट्रुथ पर औसत F1 0.71" width="85%" />
-</p>
+6 ओपन-सोर्स रिपॉज़िटरी में ग्राफ़ का उत्तर पूरा कोडबेस पढ़ने से लगभग **63 गुना** कम टोकन लेता है (माध्यिका; 35 गुना से 358 गुना तक, और 358 गुना fastapi का है, जो सबसे बड़ी है)। उस एजेंट के मुकाबले जो grep करके शीर्ष 3 फ़ाइलें पढ़ता है, पिछले माप में माध्यिका **6.65 गुना** थी।
 
-सभी आंकड़े 6 वास्तविक ओपन-सोर्स रिपॉज़िटरीज़ (कुल 13 कमिट्स) पर स्वचालित मूल्यांकन रनर से आते हैं। `code-review-graph eval --all` से पुनः प्राप्त करें। विस्तृत बेंचमार्क डेटा के लिए [अंग्रेज़ी README](README.md) देखें।
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram5_benchmark_board.png" alt="6 रिपॉज़िटरी पर बेंचमार्क: प्रति प्रश्न टोकन कमी का माध्यिका लगभग 63 गुना (अधिकतम 358 गुना), ग्राफ़ से निकाले गए सही उत्तर के मुकाबले औसत प्रभाव F1 0.69" width="85%" /></p>
 
----
+| रिपॉज़िटरी | स्नैपशॉट SHA | पूरा कोडबेस (टोकन) | ग्राफ़ उत्तर (टोकन) | कमी |
+|------|---|-----------------:|----------------:|----------:|
+| fastapi | `22381558` | 948,793 | 2,653 | **357.6x** |
+| flask | `a29f88ce` | 143,594 | 2,196 | **65.4x** |
+| code-review-graph | `84bde354` | 208,821 | 3,190 | **65.5x** |
+| gin | `5c00df8a` | 166,868 | 2,766 | **60.3x** |
+| httpx | `b55d4635` | 142,356 | 2,661 | **53.5x** |
+| express | `b4ab7d65` | 136,052 | 3,936 | **34.6x** |
 
-## विशेषताएं
+हर पंक्ति 5 नमूना प्रश्नों का औसत है, जो 2026-08-02 को पिन किए गए SHA पर crg 2.3.7 से मापा गया। `code-review-graph` वाली पंक्ति एक पुराना स्नैपशॉट है; रिपॉज़िटरी अब कहीं बड़ी है।
 
-| विशेषता | विवरण |
-|---------|--------|
-| **इंक्रीमेंटल अपडेट** | केवल बदली हुई फ़ाइलों को री-पार्स करता है। बाद के अपडेट 2 सेकंड से कम में पूरे होते हैं। |
-| **व्यापक भाषा सपोर्ट + नोटबुक** | Python, JavaScript/TypeScript/TSX, Go, Rust, Java, C/C++, C#, Ruby, Kotlin, Swift, PHP, Scala, Solidity, Dart, R, Perl, Lua/Luau, Objective-C, shell, Elixir, Zig, PowerShell, Julia, ReScript, GDScript, Nix, Verilog/SystemVerilog, SQL, Vue/Svelte SFCs, Astro files parsed as TypeScript, Jupyter/Databricks (.ipynb) |
-| **ब्लास्ट-रेडियस विश्लेषण** | दिखाता है कि किसी भी बदलाव से कौन से फ़ंक्शन, क्लासेज़, और फ़ाइलें प्रभावित होती हैं |
-| **ऑटो-अपडेट हुक्स** | बिना मैन्युअल हस्तक्षेप के हर फ़ाइल एडिट और git कमिट पर ग्राफ अपडेट होता है |
-| **सिमेंटिक सर्च** | sentence-transformers, Google Gemini, MiniMax, या किसी भी OpenAI-compatible एंडपॉइंट (असली OpenAI, Azure, new-api, LiteLLM, vLLM, LocalAI) के ज़रिए वैकल्पिक वेक्टर एम्बेडिंग |
-| **इंटरैक्टिव विज़ुअलाइज़ेशन** | सर्च, कम्युनिटी लीजेंड टॉगल, और डिग्री-स्केल्ड नोड्स के साथ D3.js फ़ोर्स-डायरेक्टेड ग्राफ |
-| **हब और ब्रिज डिटेक्शन** | betweenness centrality के ज़रिए सबसे ज़्यादा कनेक्टेड नोड्स और आर्किटेक्चरल चोकपॉइंट्स खोजें |
-| **सरप्राइज़ स्कोरिंग** | अप्रत्याशित कपलिंग का पता लगाएं: क्रॉस-कम्युनिटी, क्रॉस-लैंग्वेज, पेरीफ़ेरल-टू-हब एज़ेज़ |
-| **नॉलेज गैप विश्लेषण** | अलग-थलग नोड्स, अनटेस्टेड हॉटस्पॉट्स, पतली कम्युनिटीज़, और स्ट्रक्चरल कमज़ोरियों की पहचान |
-| **सुझाए गए प्रश्न** | ग्राफ विश्लेषण (ब्रिजेज़, हब्स, सरप्राइज़ेज़) से स्वतः-जनित रिव्यू प्रश्न |
-| **एज कॉन्फ़िडेंस** | एज़ेज़ पर फ़्लोट स्कोर के साथ तीन-स्तरीय कॉन्फ़िडेंस स्कोरिंग (EXTRACTED/INFERRED/AMBIGUOUS) |
-| **ग्राफ ट्रैवर्सल** | कॉन्फ़िगर करने योग्य डेप्थ और टोकन बजट के साथ किसी भी नोड से फ़्री-फ़ॉर्म BFS/DFS एक्सप्लोरेशन |
-| **एक्सपोर्ट फ़ॉर्मैट** | GraphML (Gephi/yEd), Neo4j Cypher, विकीलिंक्स के साथ Obsidian वॉल्ट, SVG स्टैटिक ग्राफ |
-| **ग्राफ डिफ़** | समय के साथ ग्राफ स्नैपशॉट्स की तुलना: नए/हटाए गए नोड्स, एज़ेज़, कम्युनिटी बदलाव |
-| **टोकन बेंचमार्किंग** | प्रति-प्रश्न अनुपात के साथ नैव फ़ुल-कॉर्पस टोकन बनाम ग्राफ क्वेरी टोकन मापें |
-| **मेमोरी लूप** | री-इन्जेशन के लिए Q&A परिणामों को मार्कडाउन के रूप में सहेजें, ताकि ग्राफ क्वेरीज़ से बढ़े |
-| **कम्युनिटी ऑटो-स्प्लिट** | बड़ी कम्युनिटीज़ (ग्राफ का >25%) को Leiden के ज़रिए पुनरावर्ती रूप से विभाजित किया जाता है |
-| **एक्ज़ीक्यूशन फ़्लोज़** | भारित क्रिटिकैलिटी के अनुसार क्रमबद्ध, एंट्री पॉइंट्स से कॉल चेन ट्रेस करें |
-| **कम्युनिटी डिटेक्शन** | बड़े ग्राफ़ के लिए रेज़ोल्यूशन स्केलिंग के साथ Leiden एल्गोरिदम से संबंधित कोड क्लस्टर करें |
-| **आर्किटेक्चर ओवरव्यू** | कपलिंग चेतावनियों के साथ स्वतः-जनित आर्किटेक्चर मैप |
-| **रिस्क-स्कोर्ड रिव्यूज़** | `detect_changes` डिफ़ को प्रभावित फ़ंक्शन, फ़्लोज़, और टेस्ट गैप्स से मैप करता है |
-| **रिफ़ैक्टरिंग टूल्स** | रीनेम प्रीव्यू, फ़्रेमवर्क-अवेयर डेड कोड डिटेक्शन, कम्युनिटी-ड्रिवन सुझाव |
-| **विकी जनरेशन** | कम्युनिटी संरचना से स्वतः मार्कडाउन विकी जनरेट करें |
-| **मल्टी-रिपो रजिस्ट्री** | कई रिपॉज़ रजिस्टर करें, सभी में सर्च करें |
-| **MCP प्रॉम्प्ट्स** | 5 वर्कफ़्लो टेम्प्लेट: review, architecture, debug, onboard, pre-merge |
-| **फ़ुल-टेक्स्ट सर्च** | कीवर्ड और वेक्टर सिमिलैरिटी को मिलाकर FTS5-संचालित हाइब्रिड सर्च |
-| **लोकल स्टोरेज** | `.code-review-graph/` में SQLite फ़ाइल। core graph storage के लिए बाहरी डेटाबेस या क्लाउड सर्विस की ज़रूरत नहीं। |
-| **वॉच मोड** | काम करते समय लगातार ग्राफ अपडेट |
+<p align="center"><img src="https://raw.githubusercontent.com/tirth8205/code-review-graph/main/diagrams/diagram6_monorepo_funnel.png" alt="code-review-graph का 84bde354 स्नैपशॉट: 208,821 स्रोत टोकन सिमटकर लगभग 3,190 टोकन के ग्राफ़ उत्तर बनते हैं, प्रति प्रश्न टोकन लगभग 65 गुना कम" width="80%" /></p>
+
+हर संख्या, हर रिपॉज़िटरी की तालिकाएँ और उन्हें फिर से बनाने के कमांड [बेंचमार्क दोहराना](https://github.com/tirth8205/code-review-graph/blob/main/docs/REPRODUCING.md) में हैं।
+
+### सीमाएँ
+
+- **प्रभाव का "रिकॉल 1.0" चक्रीय है।** सही उत्तर उन्हीं ग्राफ़ एज से आता है जिन पर भविष्यवक्ता चलता है, इसलिए वह एक ऊपरी सीमा है।
+- **छोटे, एक फ़ाइल वाले बदलाव।** छोटे से संपादन में ग्राफ़ का संदर्भ फ़ाइल पढ़ने से महँगा पड़ सकता है।
+- **खोज क्रम।** कीवर्ड खोज आमतौर पर सही परिणाम ऊपर ले आती है, पर क्रम तय करने में सुधार बाकी है।
+- **प्रवाह पहचान।** प्रवेश बिंदु Python और PHP/Laravel में सबसे अच्छे मिलते हैं; JavaScript और Go में सुधार बाकी है।
+- **प्रिसिज़न बनाम रिकॉल।** प्रभाव विश्लेषण उन फ़ाइलों को भी दिखाता है जो प्रभावित हो सकती हैं, इसलिए बड़े ग्राफ़ में झूठे संकेत आते हैं।
 
 ---
 
 ## उपयोग
 
-<details>
-<summary><strong>स्लैश कमांड</strong></summary>
-<br>
-
-| कमांड | विवरण |
-|-------|--------|
-| `/code-review-graph:build-graph` | कोड ग्राफ बनाएं या रीबिल्ड करें |
-| `/code-review-graph:review-delta` | पिछले कमिट के बाद से बदलावों की समीक्षा करें |
-| `/code-review-graph:review-pr` | ब्लास्ट-रेडियस विश्लेषण के साथ पूर्ण PR रिव्यू |
-
-</details>
-
-<details>
-<summary><strong>CLI संदर्भ</strong></summary>
-<br>
+ग्राफ़ बन जाने के बाद आपका असिस्टेंट उसे अपने आप इस्तेमाल करता है। शेल से:
 
 ```bash
-code-review-graph install          # सभी प्लेटफ़ॉर्म को स्वचालित रूप से पहचानें और कॉन्फ़िगर करें
-code-review-graph install --platform <name>  # किसी विशेष प्लेटफ़ॉर्म को टार्गेट करें
-code-review-graph build            # पूरा कोडबेस पार्स करें
-code-review-graph update           # इंक्रीमेंटल अपडेट (केवल बदली हुई फ़ाइलें)
-code-review-graph status           # ग्राफ़ आंकड़े
-code-review-graph watch            # फ़ाइल बदलाव पर ऑटो-अपडेट
-code-review-graph visualize        # इंटरैक्टिव HTML ग्राफ जनरेट करें
-code-review-graph visualize --format graphml   # GraphML के रूप में एक्सपोर्ट
-code-review-graph visualize --format svg       # SVG के रूप में एक्सपोर्ट
-code-review-graph visualize --format obsidian  # Obsidian वॉल्ट के रूप में एक्सपोर्ट
-code-review-graph visualize --format cypher    # Neo4j Cypher के रूप में एक्सपोर्ट
-code-review-graph wiki             # कम्युनिटीज़ से मार्कडाउन विकी जनरेट करें
-code-review-graph detect-changes   # रिस्क-स्कोर्ड चेंज इम्पैक्ट विश्लेषण
-code-review-graph register <path>  # मल्टी-रिपो रजिस्ट्री में रिपो रजिस्टर करें
-code-review-graph unregister <id>  # रजिस्ट्री से रिपो हटाएं
-code-review-graph repos            # रजिस्टर्ड रिपॉज़िटरीज़ की सूची
-code-review-graph eval             # मूल्यांकन बेंचमार्क चलाएं
-code-review-graph serve            # MCP सर्वर शुरू करें
+code-review-graph status                          # graph size and health
+code-review-graph update                          # parse only what changed
+code-review-graph watch                           # update on every save
+code-review-graph detect-changes --brief --base main  # review a branch
+code-review-graph visualize                       # interactive HTML graph
+code-review-graph serve                           # MCP server (stdio)
 ```
 
-</details>
+- [हर कमांड और फ़्लैग](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#cli-commands)
+- [30 MCP टूल, 5 प्रॉम्प्ट और स्किल](https://github.com/tirth8205/code-review-graph/blob/main/docs/COMMANDS.md#all-30-tools)
+- [पर्यावरण चर और एम्बेडिंग प्रोवाइडर](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#environment-variables)
+- [Docker या Podman से चलाएँ](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#run-with-docker-or-podman)
+- [`crg-daemon` से कई रिपॉज़िटरी पर नज़र रखें](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#multi-repo-daemon)
+- [Token Savings पैनल](https://github.com/tirth8205/code-review-graph/blob/main/docs/USAGE.md#context-savings)
 
-<details>
-<summary><strong>30 MCP टूल्स</strong></summary>
-<br>
+### वैकल्पिक एक्स्ट्रा
 
-ग्राफ बनने के बाद आपका AI असिस्टेंट इन्हें स्वचालित रूप से उपयोग करता है।
-
-| टूल | विवरण |
-|-----|--------|
-| `build_or_update_graph_tool` | ग्राफ बनाएं या इंक्रीमेंटली अपडेट करें |
-| `run_postprocess_tool` | एक्ज़ीक्यूशन फ़्लोज़, कम्युनिटीज़ और फुल-टेक्स्ट इंडेक्स की पोस्ट-प्रोसेसिंग फिर चलाएं |
-| `get_minimal_context_tool` | अल्ट्रा-कॉम्पैक्ट कॉन्टेक्स्ट (~100 टोकन) — इसे पहले कॉल करें |
-| `get_impact_radius_tool` | बदली हुई फ़ाइलों का ब्लास्ट रेडियस |
-| `get_review_context_tool` | स्ट्रक्चरल सारांश के साथ टोकन-ऑप्टिमाइज़्ड रिव्यू कॉन्टेक्स्ट |
-| `query_graph_tool` | कॉलर्स, कॉलीज़, टेस्ट, इम्पोर्ट्स, इनहेरिटेंस क्वेरीज़ |
-| `traverse_graph_tool` | टोकन बजट के साथ किसी भी नोड से BFS/DFS ट्रैवर्सल |
-| `semantic_search_nodes_tool` | नाम या अर्थ से कोड एंटिटीज़ खोजें |
-| `embed_graph_tool` | सिमेंटिक सर्च के लिए वेक्टर एम्बेडिंग कम्प्यूट करें |
-| `list_graph_stats_tool` | ग्राफ़ का आकार और स्वास्थ्य |
-| `get_docs_section_tool` | दस्तावेज़ सेक्शन प्राप्त करें |
-| `find_large_functions_tool` | लाइन-काउंट सीमा से अधिक फ़ंक्शन/क्लासेज़ खोजें |
-| `list_flows_tool` | क्रिटिकैलिटी के अनुसार क्रमबद्ध एक्ज़ीक्यूशन फ़्लोज़ की सूची |
-| `get_flow_tool` | किसी एक एक्ज़ीक्यूशन फ़्लो का विवरण प्राप्त करें |
-| `get_affected_flows_tool` | बदली हुई फ़ाइलों से प्रभावित फ़्लोज़ खोजें |
-| `list_communities_tool` | पहचानी गई कोड कम्युनिटीज़ की सूची |
-| `get_community_tool` | किसी एक कम्युनिटी का विवरण प्राप्त करें |
-| `get_architecture_overview_tool` | कम्युनिटी संरचना से आर्किटेक्चर ओवरव्यू |
-| `detect_changes_tool` | कोड रिव्यू के लिए रिस्क-स्कोर्ड चेंज इम्पैक्ट विश्लेषण |
-| `get_hub_nodes_tool` | सबसे ज़्यादा कनेक्टेड नोड्स (आर्किटेक्चरल हॉटस्पॉट्स) खोजें |
-| `get_bridge_nodes_tool` | betweenness centrality से चोकपॉइंट्स खोजें |
-| `get_knowledge_gaps_tool` | स्ट्रक्चरल कमज़ोरियों और अनटेस्टेड हॉटस्पॉट्स की पहचान |
-| `get_surprising_connections_tool` | अप्रत्याशित क्रॉस-कम्युनिटी कपलिंग का पता लगाएं |
-| `get_suggested_questions_tool` | विश्लेषण से स्वतः-जनित रिव्यू प्रश्न |
-| `refactor_tool` | रीनेम प्रीव्यू, डेड कोड डिटेक्शन, सुझाव |
-| `apply_refactor_tool` | पहले प्रीव्यू किए गए रिफ़ैक्टरिंग को लागू करें |
-| `generate_wiki_tool` | कम्युनिटीज़ से मार्कडाउन विकी जनरेट करें |
-| `get_wiki_page_tool` | कोई विशेष विकी पेज प्राप्त करें |
-| `list_repos_tool` | रजिस्टर्ड रिपॉज़िटरीज़ की सूची |
-| `cross_repo_search_tool` | सभी रजिस्टर्ड रिपॉज़िटरीज़ में सर्च करें |
-
-**MCP प्रॉम्प्ट्स** (5 वर्कफ़्लो टेम्प्लेट):
-`review_changes`, `architecture_map`, `debug_issue`, `onboard_developer`, `pre_merge_check`
-
-</details>
-
-<details>
-<summary><strong>कॉन्फ़िगरेशन</strong></summary>
-<br>
-
-इंडेक्सिंग से पथ बाहर करने के लिए, अपनी रिपॉज़िटरी रूट में `.code-review-graphignore` फ़ाइल बनाएं:
-
-```
-generated/**
-*.generated.ts
-vendor/**
-node_modules/**
-```
-
-नोट: git रिपॉज़ में, केवल ट्रैक की गई फ़ाइलें इंडेक्स होती हैं (`git ls-files`), इसलिए gitignore की गई फ़ाइलें स्वचालित रूप से छोड़ दी जाती हैं। `.code-review-graphignore` का उपयोग ट्रैक की गई फ़ाइलों को बाहर करने या git उपलब्ध न होने पर करें।
-
-वैकल्पिक डिपेंडेंसी ग्रुप:
+कुछ सुविधाओं के लिए अतिरिक्त पैकेज चाहिए:
 
 ```bash
-pip install "code-review-graph[embeddings]"          # लोकल वेक्टर एम्बेडिंग (sentence-transformers)
-pip install "code-review-graph[google-embeddings]"   # Google Gemini एम्बेडिंग
-pip install "code-review-graph[communities]"         # कम्युनिटी डिटेक्शन (igraph)
-pip install "code-review-graph[enrichment]"          # Python call-resolution enrichment (Jedi)
-pip install "code-review-graph[eval]"                # मूल्यांकन बेंचमार्क (matplotlib)
-pip install "code-review-graph[wiki]"                # LLM सारांश के साथ विकी जनरेशन (ollama)
-pip install "code-review-graph[all]"                 # सभी वैकल्पिक डिपेंडेंसीज़
+pip install "code-review-graph[embeddings]"          # Local vector embeddings (sentence-transformers)
+pip install "code-review-graph[google-embeddings]"   # Google Gemini embeddings
+pip install "code-review-graph[communities]"         # Community detection (igraph)
+pip install "code-review-graph[enrichment]"          # Python call resolution with Jedi (then build --enrich)
+pip install "code-review-graph[eval]"                # Evaluation benchmarks and SVG export (matplotlib)
+pip install "code-review-graph[all]"                 # All optional dependencies
 ```
-
-OpenAI-compatible एम्बेडिंग्स (असली OpenAI, Azure, या सेल्फ-होस्टेड गेटवे जैसे new-api / LiteLLM / vLLM / LocalAI / Ollama openai मोड) के लिए कोई अतिरिक्त इंस्टॉल की ज़रूरत नहीं — बस एनवायरनमेंट वेरिएबल्स सेट करें और `embed_graph` को `provider="openai"` पास करें:
-
-```bash
-export CRG_OPENAI_BASE_URL=http://127.0.0.1:3000/v1     # या https://api.openai.com/v1
-export CRG_OPENAI_API_KEY=sk-...
-export CRG_OPENAI_MODEL=text-embedding-3-small          # आपके गेटवे पर उपलब्ध मॉडल
-# वैकल्पिक:
-export CRG_OPENAI_DIMENSION=1536                        # डाइमेंशन पिन करें (v3 मॉडल्स डाइमेंशन रिडक्शन सपोर्ट करते हैं)
-export CRG_OPENAI_BATCH_SIZE=100                        # टाइट बैच लिमिट वाले गेटवे के लिए कम करें
-                                                        # (जैसे Qwen text-embedding-v4 की लिमिट 10 है)
-```
-
-जब base URL localhost (`127.0.0.1`, `localhost`, `0.0.0.0`, `::1`) की ओर इशारा करता है, तो क्लाउड-egress चेतावनी अपने आप स्किप हो जाती है।
-
-> **मॉडल चुनने की सलाह।** लंबे समय के उपयोग के लिए `-preview` / `-beta` / `-exp` वाले model ID (जैसे `google/gemini-embedding-2-preview`) से बचें — preview मॉडल्स के वज़न बदल सकते हैं (डाइमेंशन बदलने पर पूरा re-embed करना पड़ेगा) या बिना नोटिस deprecate हो सकते हैं। स्टेबल GA मॉडल्स की सलाह दी जाती है: `text-embedding-3-small` / `text-embedding-3-large` (OpenAI), `Qwen/Qwen3-Embedding-8B` (vLLM / LocalAI सेल्फ-होस्टेड के ज़रिए), या `gemini-embedding-001` (नेटिव Gemini provider के ज़रिए, `GOOGLE_API_KEY` चाहिए).
->
-> साथ ही ध्यान दें: वर्तमान में `code-review-graph` केवल **फ़ंक्शन सिग्नेचर** एम्बेड करता है (प्रति नोड ~10 tokens, जैसे `"parse_file function (path: str) returns Tree"`). जिन मॉडल्स की क्वालिटी का मुख्य source लंबे context में function body को समझना है (जैसे Gemini 2 या Qwen3-8B के MTEB-code SOTA स्कोर्स), वे इस इनपुट लंबाई पर छोटे मॉडल्स से कम अंतर दिखाएंगे। Body / docstring एम्बेडिंग को फ़ॉलो-अप एन्हांसमेंट के रूप में ट्रैक किया जा रहा है।
-
-</details>
 
 ---
 
+## सामान्य प्रश्न और समस्या निवारण
+
+अगर कुछ काम न करे, तो सबसे पहले `code-review-graph doctor` चलाएँ, ख़ासकर जब आपका AI टूल कहे कि ग्राफ़ "written by a newer code-review-graph"। यह PATH पर हर कॉपी, हर MCP प्रविष्टि और हुक जो संस्करण चलाते हैं, और ग्राफ़ की स्थिति दिखाता है, और कुछ नहीं बदलता। फिर [समस्या निवारण](https://github.com/tirth8205/code-review-graph/blob/main/docs/TROUBLESHOOTING.md) देखें।
+
+LSP, RAG और grep से इसकी तुलना, और इसे कब इस्तेमाल न करें, यह [सामान्य प्रश्न](https://github.com/tirth8205/code-review-graph/blob/main/docs/FAQ.md) में है।
+
 ## योगदान
+
+पुल रिक्वेस्ट `staging` (डिफ़ॉल्ट ब्रांच) पर भेजें। बदलाव `staging` → `testing` → `main` के क्रम में आगे बढ़ते हैं, और रिलीज़ `main` से टैग होते हैं। कोई भी प्रमोशन अपने आप नहीं होता: हर एक को कोई व्यक्ति देखता और मर्ज करता है। देखें [CONTRIBUTING.md](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#branching-and-promotion)।
 
 ```bash
 git clone https://github.com/tirth8205/code-review-graph.git
@@ -317,21 +231,14 @@ pip install -e ".[dev]"
 pytest
 ```
 
-<details>
-<summary><strong>नई भाषा जोड़ना</strong></summary>
-<br>
-
-`code_review_graph/parser.py` में अपना एक्सटेंशन `EXTENSION_TO_LANGUAGE` में जोड़ें, साथ ही `_CLASS_TYPES`, `_FUNCTION_TYPES`, `_IMPORT_TYPES`, और `_CALL_TYPES` में नोड टाइप मैपिंग जोड़ें। एक टेस्ट फ़िक्सचर शामिल करें और PR खोलें।
-
-</details>
+पार्सर में नई भाषा जोड़ने के लिए [भाषा समर्थन जोड़ना](https://github.com/tirth8205/code-review-graph/blob/main/CONTRIBUTING.md#adding-language-support) देखें।
 
 ## लाइसेंस
 
-MIT। [LICENSE](LICENSE) देखें।
+MIT। देखें [LICENSE](https://github.com/tirth8205/code-review-graph/blob/main/LICENSE)।
 
 <p align="center">
 <br>
 <a href="https://code-review-graph.com">code-review-graph.com</a><br><br>
-<code>pip install code-review-graph && code-review-graph install</code><br>
-<sub>Codex, Claude Code, Cursor, Windsurf, Zed, Continue, OpenCode, Antigravity, Gemini CLI, Qwen, Kiro, Qoder, और GitHub Copilot सहित समर्थित AI कोडिंग टूल्स को स्वचालित रूप से पहचानता और कॉन्फ़िगर करता है</sub>
+<code>pip install code-review-graph && code-review-graph install</code>
 </p>

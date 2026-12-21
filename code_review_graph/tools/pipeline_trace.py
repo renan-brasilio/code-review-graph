@@ -398,8 +398,8 @@ def trace_pipeline(
                     "include class names in task."
                 ),
                 "next_tool_suggestions": [
-                    "semantic_search_nodes",
-                    "trace_symbol_context",
+                    "semantic_search_nodes_tool",
+                    "trace_symbol_context_tool",
                 ],
             }
 
@@ -441,9 +441,9 @@ def trace_pipeline(
             "key_files": key_files[:10],
             "extracted_symbols": symbols[:8] or None,
             "seed_count": len(seeds),
-            "next_tool_suggestions": [
-                "Answer from this response; do not Grep/Read handler .cls files covered below",
-            ],
+            "next_step": (
+                "Answer from this response; do not Grep/Read handler .cls files covered below"
+            ),
         }
 
         if flow_name:

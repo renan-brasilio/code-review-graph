@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from code_review_graph.graph import GraphStore
+from code_review_graph.incremental import full_build
 from code_review_graph.parser import CodeParser, EdgeInfo, NodeInfo
 from code_review_graph.refactor import (
     REFACTOR_EXPIRY_SECONDS,
@@ -781,6 +782,96 @@ class TestApplyRefactor:
             (tmp_dir / ".git").rmdir()
             tmp_dir.rmdir()
 
+    @staticmethod
+    def _pending_rename(rid: str, files: list[Path]) -> None:
+        with _refactor_lock:
+            _pending_refactors[rid] = {
+                "refactor_id": rid,
+                "type": "rename",
+                "old_name": "old_func",
+                "new_name": "new_func",
+                "edits": [
+                    {
+                        "file": str(path),
+                        "line": 1,
+                        "old": "old_func",
+                        "new": "new_func",
+                        "confidence": "high",
+                    }
+                    for path in files
+                ],
+                "stats": {"high": len(files), "medium": 0, "low": 0},
+                "created_at": time.time(),
+            }
+
+    def test_apply_refactor_write_failure_restores_every_file(self, tmp_path, monkeypatch):
+        """A file that cannot be written must not leave the rename half-applied.
+
+        The files already written are put back byte for byte (CRLF and BOM
+        included), the result says what failed, and the refactor stays
+        pending so it can be applied once the file is writable.
+        """
+        (tmp_path / ".git").mkdir()
+        files = {
+            "a.py": b"def old_func():\r\n    return 1\r\n",
+            "b.py": b"\xef\xbb\xbffrom a import old_func\n",
+            "c.py": b"from a import old_func\n",
+        }
+        paths = []
+        for name, data in files.items():
+            (tmp_path / name).write_bytes(data)
+            paths.append(tmp_path / name)
+        self._pending_rename("writefail", paths)
+
+        real_write_bytes = Path.write_bytes
+
+        def locked_c(self, data):
+            if self.name == "c.py":
+                raise PermissionError(13, "Permission denied", str(self))
+            return real_write_bytes(self, data)
+
+        monkeypatch.setattr(Path, "write_bytes", locked_c)
+        result = apply_refactor("writefail", tmp_path)
+
+        assert result["status"] == "error"
+        assert "c.py" in result["error"]
+        for name, data in files.items():
+            assert (tmp_path / name).read_bytes() == data, name
+        with _refactor_lock:
+            assert "writefail" in _pending_refactors
+
+        monkeypatch.setattr(Path, "write_bytes", real_write_bytes)
+        retry = apply_refactor("writefail", tmp_path)
+        assert retry["status"] == "ok"
+        assert retry["edits_applied"] == 3
+        assert (tmp_path / "a.py").read_bytes() == b"def new_func():\r\n    return 1\r\n"
+        assert (tmp_path / "b.py").read_bytes() == b"\xef\xbb\xbffrom a import new_func\n"
+        assert (tmp_path / "c.py").read_bytes() == b"from a import new_func\n"
+
+    def test_apply_refactor_restores_a_partially_written_file(self, tmp_path, monkeypatch):
+        """A write that fails part-way (a full disk) is undone as well."""
+        (tmp_path / ".git").mkdir()
+        target = tmp_path / "a.py"
+        original = b"def old_func():\n    return 1\n"
+        target.write_bytes(original)
+        self._pending_rename("partial", [target])
+
+        real_write_bytes = Path.write_bytes
+        calls = []
+
+        def disk_full(self, data):
+            calls.append(self.name)
+            if len(calls) == 1:
+                real_write_bytes(self, data[:5])
+                raise OSError(28, "No space left on device", str(self))
+            return real_write_bytes(self, data)
+
+        monkeypatch.setattr(Path, "write_bytes", disk_full)
+        result = apply_refactor("partial", tmp_path)
+
+        assert result["status"] == "error"
+        assert target.read_bytes() == original
+
     def test_apply_refactor_dry_run_no_edits(self):
         """dry_run with an empty edit list returns an empty diff dict."""
         tmp_dir = Path(tempfile.mkdtemp())
@@ -1099,3 +1190,98 @@ class TestFindDeadCodeModuleScope:
         dead = find_dead_code(self.store)
         dead_names = {d["name"] for d in dead}
         assert "launch" not in dead_names
+
+
+class TestFindDeadCodeJavaAnnotations:
+    """``dead-code`` must not report methods whose caller is a contract or a runner.
+
+    Both annotations are already stored on the node — the parser captures them in
+    ``extra['decorators']`` — and ``_is_entry_point`` already consults them through
+    ``_has_framework_decorator``. The patterns list simply had no entry for
+    ``Override``, nor any for JUnit/TestNG.
+
+    Neither case is rescued by the test-file exclusion added in #1023:
+    ``Widget.java`` is production code, and a shared JUnit harness deliberately
+    lives in main so that several test modules can depend on it. See: #1034
+    """
+
+    def setup_method(self):
+        self.tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.tmp.close()  # release the handle before GraphStore reopens it on Windows
+        self.store = GraphStore(self.tmp.name)
+        self._seed()
+
+    def teardown_method(self):
+        self.store.close()
+        Path(self.tmp.name).unlink(missing_ok=True)
+
+    def _seed(self):
+        for path in ("/repo/Widget.java", "/repo/AbstractWidgetHarness.java"):
+            self.store.upsert_node(NodeInfo(
+                kind="File", name=path, file_path=path,
+                line_start=1, line_end=100, language="java",
+            ))
+        # Overrides of Object's contract: called by HashMap, Objects.hash, the
+        # runtime — never from this repository.
+        for name, line in (("hashCode", 16), ("equals", 19)):
+            self.store.upsert_node(NodeInfo(
+                kind="Function", name=name, file_path="/repo/Widget.java",
+                line_start=line, line_end=line + 2, language="java",
+                parent_name="Widget", extra={"decorators": ["Override"]},
+            ))
+        # Invoked by the JUnit runner, in a file the test-file exclusion does
+        # not cover.
+        self.store.upsert_node(NodeInfo(
+            kind="Function", name="prepareFixture",
+            file_path="/repo/AbstractWidgetHarness.java",
+            line_start=9, line_end=10, language="java",
+            parent_name="AbstractWidgetHarness",
+            extra={"decorators": ["BeforeEach"]},
+        ))
+        # A genuinely unreferenced method, to prove the query still reports.
+        self.store.upsert_node(NodeInfo(
+            kind="Function", name="unusedHelper", file_path="/repo/Widget.java",
+            line_start=30, line_end=32, language="java", parent_name="Widget",
+        ))
+        self.store.commit()
+
+    def _dead(self) -> set[str]:
+        return {d["name"] for d in find_dead_code(self.store, root="/repo")}
+
+    def test_override_is_not_dead_code(self):
+        dead = self._dead()
+        assert "hashCode" not in dead
+        assert "equals" not in dead
+
+    def test_junit_lifecycle_outside_a_test_file_is_not_dead_code(self):
+        assert "prepareFixture" not in self._dead()
+
+    def test_a_genuinely_unreferenced_method_is_still_reported(self):
+        """The fix must narrow the false positives, not silence the query."""
+        assert "unusedHelper" in self._dead()
+
+    def test_annotation_forms_the_parser_really_stores(self, tmp_path):
+        """A real build keeps packages and arguments in the stored annotation."""
+        root = tmp_path.resolve()
+        (root / "Harness.java").write_text(
+            "package demo;\n"
+            "public class Harness {\n"
+            "  @java.lang.Override public String toString() { return null; }\n"
+            "  @Override public int hashCode() { return 1; }\n"
+            "  @org.junit.jupiter.api.BeforeEach void qualified() {}\n"
+            "  @Test(expected = IllegalStateException.class) void withArgs() {}\n"
+            "  @BeforeMethod void testNg() {}\n"
+            '  @DataProvider(name = "rows") Object[][] rows() { return null; }\n'
+            "  @Overridable void lookalike() {}\n"
+            "  void unusedHelper() {}\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        with GraphStore(root / "graph.db") as store:
+            full_build(root, store)
+            dead = {d["name"] for d in find_dead_code(store, root=root)}
+
+        assert dead.isdisjoint(
+            {"toString", "hashCode", "qualified", "withArgs", "testNg", "rows"}
+        )
+        assert {"lookalike", "unusedHelper"} <= dead

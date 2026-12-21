@@ -6,9 +6,9 @@ import json
 import logging
 import re
 import sqlite3
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-from ..graph import GraphNode, _sanitize_name, edge_to_dict, node_to_dict
+from ..graph import GraphEdge, GraphNode, _sanitize_name, edge_to_dict, node_to_dict
 
 logger = logging.getLogger(__name__)
 
@@ -90,11 +90,13 @@ def managed_package_not_found(store: "GraphStore", target: str) -> Optional[dict
             "this repo will not find it."
         ),
         "managed_package_namespace": ns,
-        "next_tool_suggestions": [
+        # Prose, not a tool of this server, so it is not a
+        # ``next_tool_suggestions`` entry: those are names a client can call.
+        "next_step": (
             "strk-mcp (strk_resolve_tag, then strk_repo_structure/strk_grep/"
             "strk_read_file) for the package source — do not Grep/Read this "
-            "repo for it",
-        ],
+            "repo for it"
+        ),
     }
 
 
@@ -223,23 +225,66 @@ def compact_node(entry: dict) -> dict:
         for k in (
             "name", "kind", "file_path", "qualified_name",
             "parent_name", "line_start", "line_end", "via_method", "match_tier",
-            "indirect", "inferred_by", "target_resolution",
+            "indirect", "inferred_by", "target_resolution", "call_site",
         )
         if k in entry and entry[k] is not None
     }
+
+
+def _edge_out(edge: GraphEdge, raw_edges: bool) -> Any:
+    """The edge as callers want it: the object itself, or its dict form."""
+    return edge if raw_edges else edge_to_dict(edge)
+
+
+def collect_parent_class_callers(
+    store: GraphStore,
+    node: GraphNode,
+    seen_sources: set[str] | None = None,
+    *,
+    raw_edges: bool = False,
+) -> tuple[list[dict], list[Any]]:
+    """Callers of a method's class, for a method nothing was traced to.
+
+    Apex calls the static resolver could not pin to a method stay on the
+    class, so the class's callers are the best available answer. Rows are
+    tagged ``match_tier: parent_class_fallback``.
+    """
+    if seen_sources is None:
+        seen_sources = set()
+    results: list[dict] = []
+    edges_out: list[Any] = []
+    if node.kind != "Function" or not node.parent_name:
+        return results, edges_out
+    parent_qn = f"{node.file_path}::{node.parent_name}"
+    for class_target in (parent_qn, node.parent_name):
+        for edge in store.iter_edges_by_target(class_target):
+            if edge.kind not in ("CALLS", "INVOKES"):
+                continue
+            if edge.source_qualified in seen_sources:
+                continue
+            seen_sources.add(edge.source_qualified)
+            caller = store.get_node(edge.source_qualified)
+            if caller:
+                entry = node_to_dict(caller)
+                entry["match_tier"] = "parent_class_fallback"
+                results.append(entry)
+                edges_out.append(_edge_out(edge, raw_edges))
+    return results, edges_out
 
 
 def collect_callers(
     store: GraphStore,
     node: GraphNode,
     seen_sources: set[str] | None = None,
-) -> tuple[list[dict], list[dict], str | None]:
+    *,
+    raw_edges: bool = False,
+) -> tuple[list[dict], list[Any], str | None]:
     """Collect callers for a function/class node with Apex fallbacks."""
     if seen_sources is None:
         seen_sources = set()
 
     results: list[dict] = []
-    edges_out: list[dict] = []
+    edges_out: list[Any] = []
     match_tier: str | None = None
     qn = node.qualified_name
 
@@ -252,7 +297,7 @@ def collect_callers(
         caller = store.get_node(edge.source_qualified)
         if caller:
             results.append(node_to_dict(caller))
-            edges_out.append(edge_to_dict(edge))
+            edges_out.append(_edge_out(edge, raw_edges))
 
     # A C++ overload set deliberately keeps the target bare. Its candidates
     # support disambiguation, but do not prove that any one exact overload
@@ -273,6 +318,10 @@ def collect_callers(
             continue
         if cpp_overload_count > 1:
             continue
+        # Same rule as query_graph's bare-name fallback: where the parser
+        # recorded what the receiver is, a matching name alone is not a call.
+        if not store.receiver_evidence_admits(edge.extra, node):
+            continue
         if edge.source_qualified in seen_sources:
             continue
         seen_sources.add(edge.source_qualified)
@@ -281,23 +330,12 @@ def collect_callers(
             entry = node_to_dict(caller)
             entry["target_resolution"] = "unresolved"
             results.append(entry)
-            edges_out.append(edge_to_dict(edge))
+            edges_out.append(_edge_out(edge, raw_edges))
 
-    if not results and node.kind == "Function" and node.parent_name:
-        parent_qn = f"{node.file_path}::{node.parent_name}"
-        for class_target in (parent_qn, node.parent_name):
-            for edge in store.iter_edges_by_target(class_target):
-                if edge.kind not in ("CALLS", "INVOKES"):
-                    continue
-                if edge.source_qualified in seen_sources:
-                    continue
-                seen_sources.add(edge.source_qualified)
-                caller = store.get_node(edge.source_qualified)
-                if caller:
-                    entry = node_to_dict(caller)
-                    entry["match_tier"] = "parent_class_fallback"
-                    results.append(entry)
-                    edges_out.append(edge_to_dict(edge))
+    if not results:
+        results, edges_out = collect_parent_class_callers(
+            store, node, seen_sources, raw_edges=raw_edges,
+        )
         if results:
             match_tier = "parent_class_fallback"
 
@@ -307,15 +345,25 @@ def collect_callers(
 def collect_class_callers(
     store: GraphStore,
     class_node: GraphNode,
-) -> tuple[list[dict], list[dict]]:
-    """Aggregate callers across all methods on a class."""
+    *,
+    include_direct: bool = True,
+    raw_edges: bool = False,
+) -> tuple[list[dict], list[Any]]:
+    """Aggregate callers across all methods on a class.
+
+    ``include_direct=False`` skips the callers of the class node itself, for
+    a caller that has already looked those up and found none.
+    """
     seen_sources: set[str] = set()
     results: list[dict] = []
-    edges_out: list[dict] = []
+    edges_out: list[Any] = []
 
-    direct, direct_edges, _ = collect_callers(store, class_node, seen_sources)
-    results.extend(direct)
-    edges_out.extend(direct_edges)
+    if include_direct:
+        direct, direct_edges, _ = collect_callers(
+            store, class_node, seen_sources, raw_edges=raw_edges,
+        )
+        results.extend(direct)
+        edges_out.extend(direct_edges)
 
     if results:
         return results, edges_out
@@ -336,7 +384,9 @@ def collect_class_callers(
     for method in methods:
         if method.kind not in ("Function", "Test"):
             continue
-        method_results, method_edges, _ = collect_callers(store, method, seen_sources)
+        method_results, method_edges, _ = collect_callers(
+            store, method, seen_sources, raw_edges=raw_edges,
+        )
         for entry in method_results:
             tagged = dict(entry)
             tagged["via_method"] = method.name
@@ -350,10 +400,12 @@ def collect_class_callers(
 def collect_callees(
     store: GraphStore,
     node: GraphNode,
-) -> tuple[list[dict], list[dict]]:
+    *,
+    raw_edges: bool = False,
+) -> tuple[list[dict], list[Any]]:
     """Collect callees / invokees for a node."""
     results: list[dict] = []
-    edges_out: list[dict] = []
+    edges_out: list[Any] = []
     seen_targets: set[str] = set()
     qn = node.qualified_name
 
@@ -366,7 +418,7 @@ def collect_callees(
         callee = store.get_node(edge.target_qualified)
         if callee:
             results.append(node_to_dict(callee))
-            edges_out.append(edge_to_dict(edge))
+            edges_out.append(_edge_out(edge, raw_edges))
         elif (
             isinstance(edge.extra.get("ambiguous_targets"), list)
             or isinstance(edge.extra.get("unresolved_targets"), list)
@@ -401,7 +453,7 @@ def collect_callees(
                     or candidate_count > len(entry["candidates"])
                 )
             results.append(entry)
-            edges_out.append(edge_to_dict(edge))
+            edges_out.append(_edge_out(edge, raw_edges))
 
     return results, edges_out
 
@@ -409,21 +461,29 @@ def collect_callees(
 def collect_class_callees(
     store: GraphStore,
     class_node: GraphNode,
-) -> tuple[list[dict], list[dict]]:
+    *,
+    direct_found: bool | None = None,
+    raw_edges: bool = False,
+) -> tuple[list[dict], list[Any]]:
     """Aggregate callees from class methods, direct outbound calls (e.g. a
     trigger's own INVOKES edge to its handler), and inbound INVOKES (triggers).
+
+    Pass ``direct_found`` when the class node's own callees were already
+    looked up: they are then not collected again, and the method aggregation
+    runs only when neither they nor an invoker were found.
     """
     seen_targets: set[str] = set()
     results: list[dict] = []
-    edges_out: list[dict] = []
+    edges_out: list[Any] = []
 
-    direct, direct_edges = collect_callees(store, class_node)
-    for entry in direct:
-        qn = entry.get("qualified_name")
-        if qn:
-            seen_targets.add(qn)
-        results.append(entry)
-    edges_out.extend(direct_edges)
+    if direct_found is None:
+        direct, direct_edges = collect_callees(store, class_node, raw_edges=raw_edges)
+        for entry in direct:
+            qn = entry.get("qualified_name")
+            if qn:
+                seen_targets.add(qn)
+            results.append(entry)
+        edges_out.extend(direct_edges)
 
     for edge in store.iter_edges_by_target(class_node.qualified_name):
         if edge.kind == "INVOKES" and edge.source_qualified not in seen_targets:
@@ -433,17 +493,17 @@ def collect_class_callees(
                 entry = node_to_dict(invoker)
                 entry["relationship"] = "invoked_by"
                 results.append(entry)
-                edges_out.append(edge_to_dict(edge))
+                edges_out.append(_edge_out(edge, raw_edges))
 
-    if results:
+    if results or direct_found:
         return results, edges_out
 
     methods = store.get_nodes_by_parent(class_node.name, class_node.file_path)
     for method in methods:
         if method.kind != "Function":
             continue
-        method_results, method_edges = collect_callees(store, method)
-        for entry in method_results:
+        method_results, method_edges = collect_callees(store, method, raw_edges=raw_edges)
+        for entry, method_edge in zip(method_results, method_edges):
             if entry.get("qualified_name") in seen_targets:
                 continue
             qn = entry.get("qualified_name")
@@ -452,6 +512,6 @@ def collect_class_callees(
             tagged = dict(entry)
             tagged["via_method"] = method.name
             results.append(tagged)
-        edges_out.extend(method_edges)
+            edges_out.append(method_edge)
 
     return results, edges_out

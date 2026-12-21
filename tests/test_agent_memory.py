@@ -1,26 +1,27 @@
 """Tests for cross-tool persistent agent memory."""
 
+import asyncio
 from pathlib import Path
+
 import pytest
 
 from code_review_graph.agent_memory import (
     forget_agent_memory,
-    global_memory_path,
     list_agent_memories,
     recall_memories,
     save_memory,
-)
-from code_review_graph.tools.memory_tools import (
-    forget_memory_func,
-    list_memories_func,
-    recall_memories_func,
-    save_memory_func,
 )
 from code_review_graph.main import (
     forget_memory_tool,
     list_memories_tool,
     recall_memories_tool,
     save_memory_tool,
+)
+from code_review_graph.tools.memory_tools import (
+    forget_memory_func,
+    list_memories_func,
+    recall_memories_func,
+    save_memory_func,
 )
 
 
@@ -245,30 +246,31 @@ def test_memory_tools_mcp_wrappers(tmp_path):
 
 def test_main_mcp_tools(tmp_path):
     (tmp_path / ".code-review-graph").mkdir(parents=True, exist_ok=True)
-    res_save = save_memory_tool(
+    # The registered tools are coroutines: their work runs off the event loop.
+    res_save = asyncio.run(save_memory_tool(
         content="Main tool test",
         scope="repo",
         repo_root=str(tmp_path),
-    )
+    ))
     assert res_save["id"] > 0
     assert res_save["content"] == "Main tool test"
     assert res_save["scope"] == "repo"
 
-    res_recall = recall_memories_tool(
+    res_recall = asyncio.run(recall_memories_tool(
         query="Main",
         scope="repo",
         repo_root=str(tmp_path),
-    )
+    ))
     assert res_recall["count"] == 1
     assert res_recall["memories"][0]["content"] == "Main tool test"
 
-    res_list = list_memories_tool(scope="repo", repo_root=str(tmp_path))
+    res_list = asyncio.run(list_memories_tool(scope="repo", repo_root=str(tmp_path)))
     assert res_list["count"] == 1
 
     mem_id = res_save["id"]
-    res_forget = forget_memory_tool(
+    res_forget = asyncio.run(forget_memory_tool(
         memory_id=mem_id,
         scope="repo",
         repo_root=str(tmp_path),
-    )
+    ))
     assert res_forget["deleted"] is True

@@ -81,11 +81,11 @@ on).
 
 - Prefer `callers_of` on the **method** node (not just the class).
 - If method query returns 0 on older builds, retry on the parent class.
-- Managed-package symbols (`sitetracker__`, `strk__`): `query_graph`,
-  `traverse_graph`, and `trace_symbol_context` now detect this automatically
+- Managed-package symbols (`sitetracker__`, `strk__`): `query_graph_tool`,
+  `traverse_graph_tool`, and `trace_symbol_context_tool` detect this automatically
   — a miss on a namespaced symbol (or a symbol this repo's Apex calls via a
   `sitetracker.`/`strk.` receiver) returns `managed_package_namespace` and a
-  `next_tool_suggestions` entry pointing at strk-mcp instead of a bare
+  `next_step` line pointing at strk-mcp instead of a bare
   "not found", so there's no need to retry with Grep/Read in this repo —
   the package's own source is never here.
 

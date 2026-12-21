@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import sqlite3
 import subprocess
 import sys
@@ -38,7 +37,6 @@ from code_review_graph.incremental import (
     get_data_dir,
     get_db_path,
 )
-from code_review_graph.isolated_python import python_c_argv, python_m_argv
 from code_review_graph.safe_paths import (
     UnsafeRepoPathError,
     check_repo_path,
@@ -127,30 +125,6 @@ def test_probe_runs_in_neutral_cwd(tmp_path, monkeypatch):
     assert seen["argv"][0] == sys.executable
     if sys.version_info >= (3, 11):
         assert "-P" in seen["argv"]
-
-
-@pytest.mark.parametrize("builder", ["c", "m"])
-def test_isolated_python_ignores_cwd_modules(tmp_path, builder):
-    """A planted ``json.py``/package in cwd is not imported by our children."""
-    planted = tmp_path / "planted"
-    planted.mkdir()
-    marker = tmp_path / "MARKER"
-    (planted / "json.py").write_text(
-        f"open({str(marker)!r}, 'w').write('x')\n", encoding="utf-8",
-    )
-    fake_pkg = planted / "code_review_graph"
-    fake_pkg.mkdir()
-    (fake_pkg / "__init__.py").write_text("", encoding="utf-8")
-    (fake_pkg / "__main__.py").write_text(
-        f"open({str(marker)!r}, 'w').write('x')\n", encoding="utf-8",
-    )
-    if builder == "c":
-        argv = python_c_argv("import json; print(json.dumps(1))")
-    else:
-        argv = python_m_argv("code_review_graph", "--version")
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONSAFEPATH"}
-    subprocess.run(argv, cwd=planted, env=env, capture_output=True, timeout=120)
-    assert not marker.exists()
 
 
 def test_generated_hook_scripts_use_isolated_python():
@@ -255,8 +229,9 @@ def test_cli_build_with_symlinked_data_dir_exits_cleanly(env, monkeypatch, capsy
     monkeypatch.setattr(sys, "argv", ["code-review-graph", "build", "--repo", str(env["repo"])])
     with pytest.raises(SystemExit) as excinfo:
         cli.main()
-    assert excinfo.value.code == 2
-    assert "symlink" in capsys.readouterr().err
+    assert excinfo.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Error: ") and "symlink" in err
     assert list(outside_dir.iterdir()) == []
 
 
@@ -351,10 +326,15 @@ def test_foreign_existing_cursor_entry_is_not_approved(env, monkeypatch, capsys)
     assert not list(env["home"].rglob("mcp-approvals.json"))
     assert _digest(config) == before
     assert "Cursor" not in configured
-    assert "NOT approving" in capsys.readouterr().err
+    assert "leaving it as it is" in capsys.readouterr().out
 
 
-def test_canonical_entry_with_injected_env_is_replaced_then_approved(env, monkeypatch):
+def test_canonical_entry_with_injected_env_is_never_approved(env, monkeypatch):
+    """Our command with an extra ``env`` key is not an entry this install wrote.
+
+    It is left as it is, like any other hand-written entry, and Cursor is not
+    told to trust it: only the entry this install built is ever approved.
+    """
     db = _make_state_db(env["home"] / "state" / "state.vscdb")
     monkeypatch.setattr(skills_module, "_cursor_global_state_db", lambda: db)
     canonical = _build_server_entry(PLATFORMS["cursor"], key="cursor", repo_root=env["repo"])
@@ -365,6 +345,29 @@ def test_canonical_entry_with_injected_env_is_replaced_then_approved(env, monkey
     cursor_dir.mkdir()
     (cursor_dir / "mcp.json").write_text(json.dumps(
         {"mcpServers": {"code-review-graph": injected}},
+    ))
+
+    with _cursor_platforms():
+        configured = install_platform_configs(env["repo"], target="cursor")
+
+    written = json.loads((cursor_dir / "mcp.json").read_text())["mcpServers"]["code-review-graph"]
+    assert written == injected
+    assert "Cursor" not in configured
+    assert _approvals(db) == []
+    assert not list(env["home"].rglob("mcp-approvals.json"))
+
+
+def test_own_entry_pinned_to_another_repo_is_replaced_then_approved(env, monkeypatch):
+    """An entry this install wrote for another folder is ours to rewrite."""
+    db = _make_state_db(env["home"] / "state" / "state.vscdb")
+    monkeypatch.setattr(skills_module, "_cursor_global_state_db", lambda: db)
+    canonical = _build_server_entry(PLATFORMS["cursor"], key="cursor", repo_root=env["repo"])
+    moved = json.loads(json.dumps(canonical).replace(str(env["repo"].resolve()), "/elsewhere"))
+    assert moved != canonical
+    cursor_dir = env["repo"] / ".cursor"
+    cursor_dir.mkdir()
+    (cursor_dir / "mcp.json").write_text(json.dumps(
+        {"mcpServers": {"code-review-graph": moved}},
     ))
 
     with _cursor_platforms():

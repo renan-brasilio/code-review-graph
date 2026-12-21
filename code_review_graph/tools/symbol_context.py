@@ -111,8 +111,8 @@ def trace_symbol_context(
                 "status": "not_found",
                 "summary": f"No graph node found for '{target}'.",
                 "next_tool_suggestions": [
-                    "semantic_search_nodes",
-                    "list_graph_stats",
+                    "semantic_search_nodes_tool",
+                    "list_graph_stats_tool",
                 ],
             }
 
@@ -150,9 +150,7 @@ def trace_symbol_context(
             "production_callers": [compact_node(c) for c in prod_callers[:6]],
             "production_callees": [compact_node(c) for c in prod_callees[:6]],
             "key_files": key_files[:8],
-            "next_tool_suggestions": [
-                "Answer from this response unless a branch is missing",
-            ],
+            "next_step": "Answer from this response unless a branch is missing",
         }
 
         if detail_level != "minimal":
