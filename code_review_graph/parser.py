@@ -16,7 +16,7 @@ import math
 import os
 import re
 import subprocess
-import sys
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -30,6 +30,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10
 
 from .config_keys import is_spring_config_path, normalize_spring_config_key
 from .custom_languages import CustomLanguage, load_custom_languages
+from .isolated_python import python_c_argv
 
 try:
     import yaml as _yaml  # type: ignore[import-untyped]
@@ -478,14 +479,21 @@ def _run_parser_load_probe(grammar: str, timeout_seconds: float) -> bool:
         "get_parser(sys.argv[1])\n"
     )
     try:
-        completed = subprocess.run(
-            [sys.executable, "-c", code, grammar],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            timeout=timeout_seconds,
-            check=False,
-        )
+        # The probe must never import from the current directory (often an
+        # untrusted repository): a repo-planted ``tree_sitter_language_pack.py``
+        # would otherwise run as the user. ``python_c_argv`` drops the cwd
+        # from ``sys.path`` (``-P`` / explicit strip), and the child runs in a
+        # private, empty temp directory as defence in depth.
+        with tempfile.TemporaryDirectory(prefix="crg-probe-") as neutral_cwd:
+            completed = subprocess.run(
+                python_c_argv(code, grammar),
+                cwd=neutral_cwd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                timeout=timeout_seconds,
+                check=False,
+            )
     except (OSError, subprocess.TimeoutExpired) as exc:
         _PARSER_PROBE_FAILURE_DETAILS[grammar] = str(exc)
         logger.debug("tree-sitter parser probe failed for %s: %s", grammar, exc)

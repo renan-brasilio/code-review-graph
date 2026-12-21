@@ -26,8 +26,6 @@ from code_review_graph.skills import (
     _cursor_mcp_ide_approval_key,
     _detect_serve_command,
     _ensure_repo_in_server_entry,
-    _in_poetry_project,
-    _in_uv_project,
     _merge_cursor_ide_approval,
     _opencode_plugin_content,
     _strip_jsonc,
@@ -2013,161 +2011,77 @@ class TestCopilotCLIPlatform:
 
 
 class TestDetectServeCommand:
-    """Tests for _detect_serve_command() and its helpers."""
+    """Tests for _detect_serve_command(): absolute, repo-independent launchers."""
 
     @pytest.fixture(autouse=True)
     def _no_dev_checkout(self, monkeypatch):
-        """Dev checkout auto-detection is tested separately."""
-        monkeypatch.setattr("code_review_graph.skills._dev_checkout_root", lambda: None)
+        """Dev checkout detection is tested separately."""
+        monkeypatch.delenv("CRG_DEV_ROOT", raising=False)
 
-    # ------------------------------------------------------------------
-    # _in_poetry_project() unit tests
-    # ------------------------------------------------------------------
+    def _fake_env(self, tmp_path, with_entry_point: bool) -> Path:
+        bin_dir = tmp_path / "venv" / "bin"
+        bin_dir.mkdir(parents=True)
+        python = bin_dir / "python"
+        python.write_text("")
+        if with_entry_point:
+            script = bin_dir / "code-review-graph"
+            script.write_text("#!/bin/sh\n")
+            script.chmod(0o755)
+        return python
 
-    def test_in_poetry_project_via_poetry_active(self, monkeypatch):
-        """POETRY_ACTIVE=1 signals a poetry shell session."""
-        monkeypatch.setenv("POETRY_ACTIVE", "1")
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        assert _in_poetry_project() is True
-
-    def test_in_poetry_project_via_virtual_env(self, monkeypatch):
-        """VIRTUAL_ENV containing 'pypoetry' signals a poetry run session."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.setenv("VIRTUAL_ENV", "/home/user/.cache/pypoetry/virtualenvs/proj-xxx")
-        assert _in_poetry_project() is True
-
-    def test_in_poetry_project_false_for_plain_venv(self, monkeypatch):
-        """A plain venv (no pypoetry in path) is not treated as poetry."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.setenv("VIRTUAL_ENV", "/home/user/myproject/.venv")
-        assert _in_poetry_project() is False
-
-    def test_in_poetry_project_false_when_nothing_set(self, monkeypatch):
-        """No env vars → not in a poetry project."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        assert _in_poetry_project() is False
-
-    # ------------------------------------------------------------------
-    # _detect_serve_command() integration tests
-    # ------------------------------------------------------------------
-
-    def test_poetry_active_returns_poetry_run(self, monkeypatch):
-        """POETRY_ACTIVE=1 (poetry shell) → 'poetry run' invocation."""
-        monkeypatch.setenv("POETRY_ACTIVE", "1")
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    def test_prefers_installed_entry_point(self, monkeypatch, tmp_path):
+        python = self._fake_env(tmp_path, with_entry_point=True)
+        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(python))
         monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/poetry" if x == "poetry" else None,
+            "code_review_graph.skills.shutil.which", lambda x: f"/usr/bin/{x}",
         )
         cmd, args = _detect_serve_command()
-        assert cmd == "poetry"
-        assert args == ["run", "code-review-graph", "serve"]
+        assert cmd == str(python.parent / "code-review-graph")
+        assert Path(cmd).is_absolute()
+        assert args == ["serve"]
 
-    def test_virtual_env_pypoetry_returns_poetry_run(self, monkeypatch):
-        """VIRTUAL_ENV with 'pypoetry' (poetry run) → 'poetry run' invocation."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.setenv("VIRTUAL_ENV", "/home/user/.cache/pypoetry/virtualenvs/proj-abc123")
-        monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/poetry" if x == "poetry" else None,
-        )
-        cmd, args = _detect_serve_command()
-        assert cmd == "poetry"
-        assert args == ["run", "code-review-graph", "serve"]
-
-    def test_poetry_env_without_poetry_on_path_falls_through(self, monkeypatch):
-        """If poetry venv is detected but poetry binary is missing, fall through."""
+    def test_poetry_or_uv_project_never_emit_repo_relative_runners(
+        self, monkeypatch, tmp_path,
+    ):
+        """poetry run / uv run (no --directory) would resolve the repo's project."""
+        python = self._fake_env(tmp_path, with_entry_point=True)
+        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(python))
         monkeypatch.setenv("POETRY_ACTIVE", "1")
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.delenv("UV_PROJECT_ENVIRONMENT", raising=False)
-        monkeypatch.setattr("code_review_graph.skills._in_uv_project", lambda: False)
-        # poetry not on PATH → should fall through to uvx
-        monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/uvx" if x == "uvx" else None,
-        )
-        cmd, _ = _detect_serve_command()
-        assert cmd == "uvx"
-
-    def test_uv_project_env_returns_uv_run(self, monkeypatch):
-        """UV_PROJECT_ENVIRONMENT set + uv on PATH → 'uv run' invocation."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", "/some/.venv")
-        monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/uv" if x == "uv" else None,
-        )
-        cmd, args = _detect_serve_command()
-        assert cmd == "uv"
-        assert args == ["run", "code-review-graph", "serve"]
-
-    def test_uv_lock_detection_returns_uv_run(self, monkeypatch, tmp_path):
-        """uv.lock alongside sys.executable → detected as a uv project."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.delenv("UV_PROJECT_ENVIRONMENT", raising=False)
-        venv = tmp_path / ".venv" / "bin"
-        venv.mkdir(parents=True)
+        monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(tmp_path / "venv"))
         (tmp_path / "uv.lock").write_text("")
-        fake_python = venv / "python"
-        fake_python.write_text("")
-        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(fake_python))
         monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/uv" if x == "uv" else None,
+            "code_review_graph.skills.shutil.which", lambda x: f"/usr/bin/{x}",
         )
-        assert _in_uv_project() is True
         cmd, args = _detect_serve_command()
-        assert cmd == "uv"
-        assert args == ["run", "code-review-graph", "serve"]
+        assert cmd not in ("poetry", "uv", "uvx")
+        assert Path(cmd).is_absolute()
+        assert args == ["serve"]
 
-    def test_uvx_fallback(self, monkeypatch):
-        """Not in Poetry/uv but uvx available → use uvx (original behaviour)."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.delenv("UV_PROJECT_ENVIRONMENT", raising=False)
-        monkeypatch.setattr("code_review_graph.skills._in_uv_project", lambda: False)
+    def test_never_bare_uvx(self, monkeypatch, tmp_path):
+        """uvx on PATH must not produce an unpinned ``uvx code-review-graph``."""
+        python = self._fake_env(tmp_path, with_entry_point=False)
+        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(python))
         monkeypatch.setattr(
             "code_review_graph.skills.shutil.which",
             lambda x: "/usr/bin/uvx" if x == "uvx" else None,
         )
         cmd, args = _detect_serve_command()
-        assert cmd == "uvx"
-        assert args == ["code-review-graph", "serve"]
+        assert cmd != "uvx"
+        if cmd.endswith("uvx"):
+            assert "--from" in args
+        assert Path(cmd).is_absolute()
 
-    def test_sys_executable_fallback(self, monkeypatch):
-        """Nothing else available → fall back to sys.executable -m."""
-        monkeypatch.delenv("POETRY_ACTIVE", raising=False)
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.delenv("UV_PROJECT_ENVIRONMENT", raising=False)
-        monkeypatch.setattr("code_review_graph.skills._in_uv_project", lambda: False)
+    def test_sys_executable_fallback_keeps_cwd_off_sys_path(self, monkeypatch, tmp_path):
+        python = self._fake_env(tmp_path, with_entry_point=False)
+        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(python))
         monkeypatch.setattr("code_review_graph.skills.shutil.which", lambda _: None)
         cmd, args = _detect_serve_command()
-        assert cmd == sys.executable
-        assert args == ["-m", "code_review_graph", "serve"]
-
-    def test_poetry_takes_priority_over_uv(self, monkeypatch):
-        """Poetry detection wins even when UV_PROJECT_ENVIRONMENT is also set."""
-        monkeypatch.setenv("POETRY_ACTIVE", "1")
-        monkeypatch.delenv("VIRTUAL_ENV", raising=False)
-        monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", "/some/.venv")
-        monkeypatch.setattr(
-            "code_review_graph.skills.shutil.which",
-            lambda x: "/usr/bin/poetry" if x == "poetry" else None,
-        )
-        cmd, _ = _detect_serve_command()
-        assert cmd == "poetry"
-
-    def test_in_uv_project_false_without_lockfile(self, monkeypatch, tmp_path):
-        """_in_uv_project returns False when no uv.lock in ancestor dirs."""
-        fake_python = tmp_path / "bin" / "python"
-        fake_python.parent.mkdir(parents=True)
-        fake_python.write_text("")
-        monkeypatch.setattr("code_review_graph.skills.sys.executable", str(fake_python))
-        monkeypatch.setattr("code_review_graph.skills.Path.home", staticmethod(lambda: tmp_path))
-        assert _in_uv_project() is False
+        assert cmd == str(python)
+        assert args[-1] == "serve"
+        if sys.version_info >= (3, 11):
+            assert args == ["-P", "-m", "code_review_graph", "serve"]
+        else:  # pragma: no cover - Python 3.10
+            assert args[0] == "-c" and "sys.path" in args[1]
 
 
 class TestEnsureRepoInServerEntry:
@@ -2231,7 +2145,7 @@ class TestDevCheckoutServeCommand:
             lambda x: "/usr/bin/uv" if x == "uv" else None,
         )
         cmd, args = _detect_serve_command()
-        assert cmd == "uv"
+        assert cmd == "/usr/bin/uv"
         assert args == [
             "run",
             "--directory",

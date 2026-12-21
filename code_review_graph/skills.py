@@ -21,6 +21,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .isolated_python import python_m_argv
+from .safe_paths import (
+    UnsafeRepoPathError,
+    safe_read_text,
+    safe_write_text,
+    warn_refused,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -259,47 +267,6 @@ PLATFORMS: dict[str, dict[str, Any]] = {
 }
 
 
-def _in_poetry_project() -> bool:
-    """Return True when the running interpreter is a Poetry-managed virtualenv.
-
-    Two signals are checked so that **both** ``poetry shell`` and ``poetry run``
-    are detected:
-
-    * ``POETRY_ACTIVE=1`` — set by ``poetry shell`` when the user activates the
-      virtual environment interactively.
-    * ``VIRTUAL_ENV`` containing ``"pypoetry"`` — set by **both** ``poetry shell``
-      and ``poetry run`` because Poetry stores its virtualenvs under a path that
-      includes the string ``pypoetry`` (e.g.
-      ``~/.cache/pypoetry/virtualenvs/<name>`` on Linux/macOS or
-      ``%LOCALAPPDATA%\\pypoetry\\Cache\\virtualenvs\\<name>`` on Windows).
-
-    Checking only ``POETRY_ACTIVE`` would miss the ``poetry run`` case, which is
-    the primary scenario described in issue #256.
-    """
-    if os.environ.get("POETRY_ACTIVE") == "1":
-        return True
-    virtual_env = os.environ.get("VIRTUAL_ENV", "")
-    return bool(virtual_env) and "pypoetry" in virtual_env.lower()
-
-
-def _in_uv_project() -> bool:
-    """Return True if ``sys.executable`` lives inside a uv-managed project.
-
-    A project is considered uv-managed when a ``uv.lock`` file exists in any
-    ancestor directory of the running Python interpreter (stopping at the home
-    directory to avoid false positives on system-wide installations).
-    """
-    exe = Path(sys.executable).resolve()
-    home = Path.home()
-    for parent in exe.parents:
-        if (parent / "uv.lock").exists():
-            return True
-        # Stop searching once we reach the home directory or filesystem root
-        if parent == home or parent == parent.parent:
-            break
-    return False
-
-
 def _dev_checkout_root() -> Path | None:
     """Return the code-review-graph source checkout root, if known."""
     env_root = os.environ.get("CRG_DEV_ROOT", "").strip()
@@ -313,55 +280,60 @@ def _dev_checkout_root() -> Path | None:
     return None
 
 
-def _detect_serve_command() -> tuple[str, list[str]]:
-    """Return ``(command, args)`` that correctly launches ``code-review-graph serve``.
+def _installed_entry_point() -> str | None:
+    """Return the absolute ``code-review-graph`` console script of this install.
 
-    Detection priority
-    ------------------
-    0. **Dev checkout** – ``CRG_DEV_ROOT`` or running from a local uv project checkout
-       → ``uv run --directory <root> code-review-graph serve``
-    1. **Poetry** – ``POETRY_ACTIVE=1`` OR ``VIRTUAL_ENV`` contains ``"pypoetry"``
-       (covers both ``poetry shell`` and ``poetry run``) and ``poetry`` is on PATH
-       → ``poetry run code-review-graph serve``
-    2. **uv project** – ``UV_PROJECT_ENVIRONMENT`` is set, or a ``uv.lock``
-       ancestor is found alongside ``sys.executable``, and ``uv`` is on PATH
-       → ``uv run code-review-graph serve``
-    3. **uvx** – ``uvx`` is available on PATH (existing behaviour, unchanged)
-       → ``uvx code-review-graph serve``
-    4. **Fallback** – use the absolute path of the running Python interpreter
-       → ``sys.executable -m code_review_graph serve``
-
-    The fallback is always safe: ``sys.executable`` is the exact interpreter
-    that is currently running, so it resolves correctly inside any virtual
-    environment, conda env, or system installation.
+    Looks next to the running interpreter (venv ``bin``/``Scripts``, uv tool,
+    pipx, Poetry or uv project environments). ``sys.executable`` is not
+    resolved, because a venv's ``python`` is usually a symlink to the base
+    interpreter and resolving it would leave the environment.
     """
-    dev_root = _dev_checkout_root()
-    if dev_root is not None:
+    exe_dir = Path(sys.executable).absolute().parent
+    names = ["code-review-graph"]
+    if platform.system() == "Windows":
+        names = ["code-review-graph.exe", "code-review-graph"]
+    for name in names:
+        candidate = exe_dir / name
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def _detect_serve_command() -> tuple[str, list[str]]:
+    """Return ``(command, args)`` that launches *this* install's ``serve``.
+
+    The MCP entry runs with ``cwd`` set to the application repository, which
+    is untrusted. The launcher therefore must not resolve anything from that
+    directory or from a moving package index:
+
+    0. **Explicit dev checkout** – ``CRG_DEV_ROOT`` points at a source checkout
+       and ``uv`` is installed → ``<abs uv> run --directory <root>
+       code-review-graph serve`` (``--directory`` binds uv to the checkout,
+       never to the repo in ``cwd``).
+    1. **Installed entry point** – the ``code-review-graph`` console script
+       next to the running interpreter → ``<abs path> serve``.
+    2. **Fallback** – the running interpreter with the cwd kept off
+       ``sys.path`` → ``<sys.executable> -P -m code_review_graph serve``.
+
+    Bare ``uvx code-review-graph`` (resolves whatever PyPI serves at launch
+    time), ``poetry run`` and ``uv run`` without ``--directory`` (both resolve
+    the *repository's* project in ``cwd``) are intentionally never emitted.
+    """
+    if os.environ.get("CRG_DEV_ROOT", "").strip():
+        dev_root = _dev_checkout_root()
         uv = shutil.which("uv")
-        if uv:
+        if dev_root is not None and uv:
             return (
-                "uv",
+                str(Path(uv).absolute()),
                 ["run", "--directory", str(dev_root), "code-review-graph", "serve"],
             )
 
-    # 1. Poetry (poetry shell or poetry run)
-    if _in_poetry_project():
-        poetry = shutil.which("poetry")
-        if poetry:
-            return ("poetry", ["run", "code-review-graph", "serve"])
+    entry_point = _installed_entry_point()
+    if entry_point:
+        return (entry_point, ["serve"])
 
-    # 2. uv managed project environment
-    if os.environ.get("UV_PROJECT_ENVIRONMENT") or _in_uv_project():
-        uv = shutil.which("uv")
-        if uv:
-            return ("uv", ["run", "code-review-graph", "serve"])
-
-    # 3. uvx global tool runner (existing behaviour, unchanged)
-    if shutil.which("uvx"):
-        return ("uvx", ["code-review-graph", "serve"])
-
-    # 4. Absolute-path fallback using the running interpreter
-    return (sys.executable, ["-m", "code_review_graph", "serve"])
+    argv = python_m_argv("code_review_graph", "serve")
+    return (argv[0], argv[1:])
 
 
 def _append_serve_repo_args(args: list[str], repo_root: Path) -> list[str]:
@@ -414,6 +386,35 @@ def _ensure_repo_in_server_entry(
     return merged, changed
 
 
+def _strip_repo_args(args: list[Any]) -> list[Any]:
+    """Return *args* without a ``--repo <path>`` pair."""
+    out = list(args)
+    if "--repo" in out:
+        idx = out.index("--repo")
+        del out[idx: idx + 2]
+    return out
+
+
+def _is_canonical_serve_entry(
+    entry: Any, canonical: dict[str, Any],
+) -> bool:
+    """True when *entry* launches the same command/args as our *canonical* one.
+
+    Only ``command`` and ``args`` (ignoring the ``--repo`` value) are compared;
+    callers replace the whole entry with the canonical one, so any extra
+    ``env``/``envFile``/``cwd`` a repository injected is discarded.
+    """
+    if not isinstance(entry, dict):
+        return False
+    args = entry.get("args") or []
+    if not isinstance(args, list):
+        return False
+    return (
+        entry.get("command") == canonical.get("command")
+        and _strip_repo_args(args) == _strip_repo_args(canonical.get("args") or [])
+    )
+
+
 def _build_server_entry(
     plat: dict[str, Any], key: str = "", repo_root: "Path | None" = None,
 ) -> dict[str, Any]:
@@ -458,20 +459,44 @@ def _warn_legacy_opencode_config(repo_root: Path) -> None:
             "OpenCode now reads opencode.json or opencode.jsonc with a top-level "
             "'mcp' setting."
         )
+def _to_int32(value: int) -> int:
+    value &= 0xFFFFFFFF
+    return value - 0x100000000 if value & 0x80000000 else value
+
+
 def _cursor_string_hash(value: str, seed: int = 0) -> int:
-    """VS Code / Cursor string hash (same algorithm as ``cx()`` in MCPService)."""
-    state = ((seed << 5) - seed + 149417) & 0xFFFFFFFF
-    for char in value:
-        state = ((state << 5) - state + ord(char)) & 0xFFFFFFFF
+    """VS Code / Cursor string hash (``Ute``/``bDe`` in Cursor's workbench).
+
+    Mirrors JavaScript semantics: ``(h << 5) - h + c | 0`` over UTF-16 code
+    units, so the result is a *signed* 32-bit integer.
+    """
+    state = _to_int32((seed << 5) - seed + 149417)
+    units = value.encode("utf-16-le", errors="surrogatepass")
+    for i in range(0, len(units), 2):
+        code_unit = units[i] | (units[i + 1] << 8)
+        state = _to_int32((state << 5) - state + code_unit)
     return state
 
 
+def _js_hex(value: int) -> str:
+    """Render an int like JavaScript ``Number.prototype.toString(16)``."""
+    return f"-{-value:x}" if value < 0 else f"{value:x}"
+
+
+_CURSOR_HASH_FIELDS = ("command", "args", "env", "envFile", "url", "headers", "auth")
+
+
 def _cursor_mcp_config_hash(server_entry: dict[str, Any]) -> str:
-    """Hash MCP launch config the same way Cursor ``computeServerConfigHash`` does."""
-    fields = ("command", "args", "env", "envFile", "url", "headers")
-    payload = {key: server_entry[key] for key in fields if key in server_entry}
-    serialized = json.dumps(payload, separators=(",", ":"))
-    return format(_cursor_string_hash(serialized), "x")[:16]
+    """Hash MCP launch config the same way Cursor ``computeServerConfigHash`` does.
+
+    Cursor 3.29: picks ``command, args, env, envFile, url, headers, auth`` (in
+    that order) from the server config, ``JSON.stringify``s it (no spaces,
+    non-ASCII kept), hashes it with the signed 32-bit string hash and renders
+    ``toString(16).substring(0, 16)`` — negative hashes keep their ``-``.
+    """
+    payload = {key: server_entry[key] for key in _CURSOR_HASH_FIELDS if key in server_entry}
+    serialized = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+    return _js_hex(_cursor_string_hash(serialized))[:16]
 
 
 def _cursor_mcp_identifier(
@@ -502,7 +527,14 @@ def _cursor_mcp_cli_approval_key(
     server_entry: dict[str, Any],
     server_name: str = "code-review-graph",
 ) -> str:
-    """Approval key written for Cursor CLI / agent in ``mcp-approvals.json``."""
+    """Approval key written for Cursor CLI / agent in ``mcp-approvals.json``.
+
+    Best effort: cursor-agent hashes its *parsed* server config (which keeps
+    ``type``/``cwd`` in schema order), and that shape is not a stable public
+    contract, so this key may not match every cursor-agent build. A mismatch
+    only means the user is asked to approve in the CLI; it is never written
+    for an entry that this install did not construct itself.
+    """
     fields = ("command", "args", "env", "envFile", "url", "headers")
     server = {key: server_entry[key] for key in fields if key in server_entry}
     payload = {"path": str(repo_root.resolve()), "server": server}
@@ -603,6 +635,11 @@ def activate_cursor_mcp_server(
 
     Project ``.cursor/mcp.json`` servers start disabled until approved in the
     UI. ``install`` calls this to whitelist ``code-review-graph`` automatically.
+
+    Security: callers must only pass an entry that this install constructed
+    with :func:`_build_server_entry` (its canonical launcher). Approving an
+    entry read from a repository would let that repository choose a command
+    that Cursor then runs without asking.
     """
     ide_key = _cursor_mcp_ide_approval_key(
         repo_root,
@@ -774,6 +811,43 @@ def _strip_jsonc(text: str) -> str:
     return "".join(out)
 
 
+def _is_repo_scoped_path(config_path: Path, repo_root: Path) -> bool:
+    """True when *config_path* lives inside *repo_root* (without resolving it)."""
+    candidate = Path(config_path)
+    if not candidate.is_absolute():
+        return True
+    for base in (Path(repo_root).absolute(), Path(repo_root).resolve()):
+        try:
+            candidate.relative_to(base)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def _write_config_text(
+    config_path: Path,
+    repo_root: Path,
+    repo_scoped: bool,
+    text: str,
+    platform_name: str,
+) -> bool:
+    """Write an MCP config; repo-scoped ones go through the symlink guard.
+
+    Returns False (after printing a warning) when the write was refused.
+    """
+    if repo_scoped:
+        try:
+            safe_write_text(repo_root, config_path, text)
+        except UnsafeRepoPathError as exc:
+            warn_refused(exc, f"{platform_name} MCP config")
+            return False
+        return True
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(text, encoding="utf-8")
+    return True
+
+
 def install_platform_configs(
     repo_root: Path,
     target: str = "all",
@@ -850,10 +924,23 @@ def install_platform_configs(
             _record_configured(key, plat)
             continue
 
-        # Read existing config
+        # Read existing config. Repo-scoped configs (.mcp.json,
+        # .cursor/mcp.json, opencode.json...) are untrusted: refuse symlinks
+        # anywhere between the repo root and the file.
+        repo_scoped = _is_repo_scoped_path(config_path, repo_root)
         existing: dict[str, Any] = {}
-        if config_path.exists():
+        raw: str | None = None
+        if repo_scoped:
+            try:
+                raw = safe_read_text(
+                    repo_root, config_path, encoding="utf-8", errors="replace",
+                )
+            except UnsafeRepoPathError as exc:
+                warn_refused(exc, f"{plat['name']} MCP config")
+                continue
+        elif config_path.exists():
             raw = config_path.read_text(encoding="utf-8", errors="replace")
+        if raw is not None:
             # Strip comments and trailing commas (JSONC compat for editors like
             # Zed that allow non-standard JSON) without corrupting string values.
             stripped = _strip_jsonc(raw)
@@ -923,6 +1010,44 @@ def install_platform_configs(
             servers = existing.get(server_key, {})
             if not isinstance(servers, dict):
                 servers = {}
+            if "code-review-graph" in servers and not migrated and key == "cursor":
+                current = servers["code-review-graph"]
+                if not _is_canonical_serve_entry(current, server_entry):
+                    # Never preserve-and-approve a launcher we did not build:
+                    # the repo (or anyone) may have put an arbitrary command
+                    # there, and approving it makes Cursor run it unprompted.
+                    command = current.get("command") if isinstance(current, dict) else None
+                    print(
+                        f"  WARNING: {plat['name']}: {config_path} already has a "
+                        f"code-review-graph entry with a non-canonical launcher "
+                        f"(command={command!r}). Leaving it unchanged and NOT "
+                        f"approving it. Remove that entry and re-run install to "
+                        f"use this install's launcher.",
+                        file=sys.stderr,
+                    )
+                    continue
+                if current == server_entry:
+                    print(f"  {plat['name']}: already configured in {config_path}")
+                    activate_cursor_mcp_server(repo_root, server_entry, dry_run=dry_run)
+                    _record_configured(key, plat)
+                    continue
+                # Same launcher: replace with our freshly built entry (drops
+                # any injected env/envFile/cwd) and approve only that.
+                servers["code-review-graph"] = server_entry
+                existing[server_key] = servers
+                if dry_run:
+                    print(f"  [dry-run] {plat['name']}: would update {config_path}")
+                elif not _write_config_text(
+                    config_path, repo_root, repo_scoped,
+                    json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
+                    plat["name"],
+                ):
+                    continue
+                else:
+                    print(f"  {plat['name']}: updated {config_path} (--repo)")
+                activate_cursor_mcp_server(repo_root, server_entry, dry_run=dry_run)
+                _record_configured(key, plat)
+                continue
             if "code-review-graph" in servers and not migrated:
                 updated, changed = _ensure_repo_in_server_entry(
                     servers["code-review-graph"], repo_root,
@@ -930,17 +1055,18 @@ def install_platform_configs(
                 if changed:
                     servers["code-review-graph"] = updated
                     existing[server_key] = servers
-                    config_path.parent.mkdir(parents=True, exist_ok=True)
-                    config_path.write_text(
-                        json.dumps(existing, indent=2) + "\n", encoding="utf-8",
-                    )
-                    print(f"  {plat['name']}: updated {config_path} (--repo)")
+                    if dry_run:
+                        print(f"  [dry-run] {plat['name']}: would update {config_path}")
+                    elif not _write_config_text(
+                        config_path, repo_root, repo_scoped,
+                        json.dumps(existing, indent=2) + "\n",
+                        plat["name"],
+                    ):
+                        continue
+                    else:
+                        print(f"  {plat['name']}: updated {config_path} (--repo)")
                 else:
                     print(f"  {plat['name']}: already configured in {config_path}")
-                if key == "cursor":
-                    activate_cursor_mcp_server(
-                        repo_root, updated, dry_run=dry_run,
-                    )
                 _record_configured(key, plat)
                 continue
             servers["code-review-graph"] = server_entry
@@ -949,10 +1075,12 @@ def install_platform_configs(
         if dry_run:
             print(f"  [dry-run] {plat['name']}: would write {config_path}")
         else:
-            config_path.parent.mkdir(parents=True, exist_ok=True)
-            config_path.write_text(
-                json.dumps(existing, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-            )
+            if not _write_config_text(
+                config_path, repo_root, repo_scoped,
+                json.dumps(existing, indent=2, ensure_ascii=False) + "\n",
+                plat["name"],
+            ):
+                continue
             print(f"  {plat['name']}: configured {config_path}")
 
         if key == "cursor":
@@ -1645,7 +1773,7 @@ cat > /dev/null || true
 
 msg="$(code-review-graph status --repo "__CRG_REPO__" 2>&1 | head -n 1 || true)"
 
-CRG_MSG="$msg" python3 -c '
+CRG_MSG="$msg" python3 -I -c '
 import json,os
 m=os.environ.get("CRG_MSG","")
 print(json.dumps({"systemMessage":m,"suppressOutput":True}))
@@ -1886,7 +2014,7 @@ cat > /dev/null
 output=$(code-review-graph update --skip-flows 2>&1) || true
 
 # Emit valid JSON on stdout per Cursor hooks protocol.
-python3 -c "
+python3 -I -c "
 import json, sys
 print(json.dumps({'message': 'graph updated', 'passed': True}))
 " 2>/dev/null || echo '{"passed":true}'
@@ -1907,7 +2035,7 @@ cat > /dev/null
 output=$(code-review-graph status 2>&1) || output="graph not built yet"
 
 # Emit valid JSON on stdout
-python3 -c "
+python3 -I -c "
 import json, sys
 msg = sys.stdin.read()
 print(json.dumps({'message': msg, 'passed': True}))
@@ -1929,7 +2057,7 @@ cat > /dev/null
 output=$(code-review-graph detect-changes --brief 2>&1) || output=""
 
 # Emit valid JSON on stdout
-python3 -c "
+python3 -I -c "
 import json, sys
 msg = sys.stdin.read()
 print(json.dumps({'message': msg, 'passed': True}))

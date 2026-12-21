@@ -162,7 +162,7 @@ def test_probe_can_load_language_pack_from_user_site(tmp_path, monkeypatch):
     )
 
     monkeypatch.setenv("PYTHONUSERBASE", env["PYTHONUSERBASE"])
-    monkeypatch.setattr(parser_module.sys, "executable", base_executable)
+    monkeypatch.setattr(sys, "executable", base_executable)
 
     assert parser_module._run_parser_load_probe("user-site-only", 5.0)
 

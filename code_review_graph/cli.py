@@ -297,6 +297,8 @@ def _handle_init(args: argparse.Namespace) -> None:
         print("Created .gitignore and added .code-review-graph/.")
     elif gitignore_state == "updated":
         print("Updated .gitignore with .code-review-graph/.")
+    elif gitignore_state == "refused":
+        print("Skipped .gitignore update (unsafe path; see warning).")
     else:
         print(".gitignore already contains .code-review-graph/.")
 
@@ -305,6 +307,8 @@ def _handle_init(args: argparse.Namespace) -> None:
         print("Installed .code-review-graph/languages.toml for Salesforce Apex indexing.")
     elif sf_lang_state == "already-present":
         print("Salesforce languages.toml already present.")
+    elif sf_lang_state == "refused":
+        print("Skipped Salesforce languages.toml (unsafe path; see warning).")
 
     # Platform-native skills and hooks are installed by default where supported
     # so the graph tools are used proactively. Use --no-skills / --no-hooks /
@@ -612,6 +616,17 @@ def _run_graph_tool_command(args, repo_root: Path) -> None:
 
 def main() -> None:
     """Main CLI entry point."""
+    from .safe_paths import UnsafeRepoPathError
+
+    try:
+        _main()
+    except UnsafeRepoPathError as exc:
+        print(f"code-review-graph: {exc}", file=sys.stderr)
+        sys.exit(2)
+
+
+def _main() -> None:
+    """CLI dispatch (wrapped by :func:`main` for unsafe-path refusals)."""
     ap = argparse.ArgumentParser(
         prog="code-review-graph",
         description="Persistent incremental knowledge graph for code reviews",

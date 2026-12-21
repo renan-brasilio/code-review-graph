@@ -33,6 +33,7 @@ else:
         tomllib = None  # type: ignore[assignment]
 
 from .constants import crg_home
+from .isolated_python import python_m_argv
 
 logger = logging.getLogger(__name__)
 
@@ -1044,14 +1045,8 @@ class WatchDaemon:
         if crg_bin:
             cmd: list[str] = [crg_bin, "watch", "--repo", repo.path]
         else:
-            cmd = [
-                sys.executable,
-                "-m",
-                "code_review_graph",
-                "watch",
-                "--repo",
-                repo.path,
-            ]
+            # cwd is the (untrusted) repo: never let ``-m`` import from it.
+            cmd = python_m_argv("code_review_graph", "watch", "--repo", repo.path)
 
         log_fd = open(log_path, "ab")  # noqa: SIM115
         try:
@@ -1102,14 +1097,8 @@ class WatchDaemon:
         if crg_bin:
             cmd: list[str] = [crg_bin, "build", "--repo", repo.path]
         else:
-            cmd = [
-                sys.executable,
-                "-m",
-                "code_review_graph",
-                "build",
-                "--repo",
-                repo.path,
-            ]
+            # cwd is the (untrusted) repo: never let ``-m`` import from it.
+            cmd = python_m_argv("code_review_graph", "build", "--repo", repo.path)
 
         result = subprocess.run(
             cmd,

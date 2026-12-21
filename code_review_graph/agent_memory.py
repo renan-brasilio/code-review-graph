@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .embeddings import _cosine_similarity, _decode_vector, _encode_vector, get_provider
+from .safe_paths import UnsafeRepoPathError, check_repo_path, safe_mkdir
 
 logger = logging.getLogger(__name__)
 
@@ -62,16 +63,39 @@ def repo_memory_path(repo_root: Path) -> Path:
     return Path(repo_root) / ".code-review-graph" / "memory.db"
 
 
+def _checked_repo_memory_path(repo_root: Path) -> Path:
+    """Return the repo memory DB path, refusing symlinks inside the repo.
+
+    A repository can commit ``.code-review-graph`` or
+    ``.code-review-graph/memory.db`` as a symlink (e.g. to the global
+    store); following it would leak repo-scope saves into another store.
+
+    Raises:
+        UnsafeRepoPathError: when any component below *repo_root* is a
+            symlink or the path escapes the repository.
+    """
+    try:
+        return check_repo_path(Path(repo_root), repo_memory_path(repo_root))
+    except UnsafeRepoPathError as exc:
+        raise UnsafeRepoPathError(
+            f"repo memory store refused: {exc}. Remove the symlink and retry."
+        ) from exc
+
+
 def _db_path_for_scope(scope: str, repo_root: Optional[Path]) -> Path:
     if scope == "global":
         return global_memory_path()
     if repo_root is None:
         raise ValueError("repo_root is required when scope='repo'")
-    return repo_memory_path(repo_root)
+    return _checked_repo_memory_path(repo_root)
 
 
-def _connect(db_path: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
+def _connect(db_path: Path, repo_root: Optional[Path] = None) -> sqlite3.Connection:
+    if repo_root is not None:
+        safe_mkdir(Path(repo_root), db_path.parent)
+        check_repo_path(Path(repo_root), db_path)
+    else:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute(_SCHEMA_SQL)
@@ -134,7 +158,7 @@ def save_memory(
         raise ValueError(f"scope must be one of {_VALID_SCOPES}")
 
     db_path = _db_path_for_scope(scope, repo_root)
-    conn = _connect(db_path)
+    conn = _connect(db_path, repo_root if scope == "repo" else None)
     try:
         now = time.time()
         vector_blob, provider_name = (None, None)
@@ -192,10 +216,15 @@ def recall_memories(
     for one_scope in scopes_to_check:
         if one_scope == "repo" and repo_root is None:
             continue
-        db_path = _db_path_for_scope(one_scope, repo_root)
+        try:
+            db_path = _db_path_for_scope(one_scope, repo_root)
+        except UnsafeRepoPathError as exc:
+            # Skip only the unsafe repo store; global memories still load.
+            logger.warning("Skipping repo memories: %s", exc)
+            continue
         if not db_path.is_file():
             continue
-        conn = _connect(db_path)
+        conn = _connect(db_path, repo_root if one_scope == "repo" else None)
         try:
             for row in conn.execute("SELECT * FROM agent_memories").fetchall():
                 rows.append((_row_to_dict(row, one_scope), row["vector"]))
@@ -256,7 +285,7 @@ def forget_agent_memory(
     db_path = _db_path_for_scope(scope, repo_root)
     if not db_path.is_file():
         return False
-    conn = _connect(db_path)
+    conn = _connect(db_path, repo_root if scope == "repo" else None)
     try:
         cursor = conn.execute("DELETE FROM agent_memories WHERE id = ?", (memory_id,))
         conn.commit()
