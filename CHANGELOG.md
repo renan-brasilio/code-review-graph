@@ -141,6 +141,19 @@
   install plan, so `install --dry-run` shows it.
 - The four agent-memory tools and the two trace tools run off the event loop
   like every other tool, and declare `readOnlyHint`/`destructiveHint`.
+- A `graph.db` or repository `memory.db` whose `-wal`, `-shm` or `-journal`
+  file is a symlink is refused before SQLite opens it, with one `Error:` line
+  that names the file to remove. Only the database file itself was checked
+  before. Current SQLite builds already refuse such a file, with "unable to
+  open database file"; the check gives the cause and does not depend on the
+  SQLite build.
+- `install` checks a repository file again at the moment it writes it. The
+  symlink check ran when the change was planned, and the write happened after
+  the preview and its question, through a plain write that follows links; a
+  `.mcp.json` or `.gitignore` (or a folder above one) swapped for a symlink in
+  between was written through. Such a path is now reported as
+  `Could not write ...`, the rest of the install is written, and the command
+  exits 1.
 
 ## [2.4.0.1] - 2026-12-15
 

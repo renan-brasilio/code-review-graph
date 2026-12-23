@@ -13,6 +13,7 @@
    - **Repo (`scope="repo"`)**: Saved to `<repo>/.code-review-graph/memory.db`. Project-specific context, e.g. `"This project uses the repository pattern for data access"`.
    - **Global (`scope="global"`)**: Saved to `~/.code-review-graph/global_memory.db`. Cross-project preferences, e.g. `"Prefer tab indentation over 4 spaces"`.
    - **Both (`scope="both"`)**: Default recall scope — queries both databases and merges results.
+   - The repository store is never reached through a symlink: if `.code-review-graph`, `memory.db` or its `-wal`, `-shm` or `-journal` file is one, `save_memory_tool` and `forget_memory_tool` return an error for the repository scope, and `recall_memories_tool` and `list_memories_tool` leave the repository's memories out (the server logs a warning) and still return the global ones. See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#a-file-in-the-repository-is-a-symlink).
 
 2. **Opt-in Semantic Embedding**:
    - Recall is fast, free, and keyword-based by default (no model downloads or API costs).

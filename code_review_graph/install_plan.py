@@ -21,7 +21,7 @@ import stat
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Iterator, Union
+from typing import Callable, Iterable, Iterator, Union
 
 PathLike = Union[str, "os.PathLike[str]"]
 
@@ -101,6 +101,8 @@ class Plan:
 
     def __init__(self) -> None:
         self._files: dict[Path, FileChange] = {}
+        # Files whose path is validated again when they are written.
+        self._guards: dict[Path, tuple[Callable[[], object], Callable[[bytes], object]]] = {}
 
     # -- reads ---------------------------------------------------------------
 
@@ -188,6 +190,23 @@ class Plan:
         if mode is not None:
             entry.mode = mode
 
+    def guard(
+        self,
+        path: PathLike,
+        check: Callable[[], object],
+        writer: Callable[[bytes], object],
+    ) -> None:
+        """Have :meth:`apply` validate ``path`` again and write it with ``writer``.
+
+        A plan is written some time after it is made: a real install shows
+        it and asks its question first. A path that was safe when the write
+        was planned can be a link by then. ``check`` runs first and raises
+        ``OSError`` to leave the file alone; ``writer`` then puts the bytes on
+        disk in place of the plain write, so the caller's own rule for that
+        path holds at the moment of writing too (see :mod:`safe_paths`).
+        """
+        self._guards[_real_key(path)] = (check, writer)
+
     def chmod(self, path: PathLike, mode: int) -> None:
         if not self.is_file(path):
             raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), str(path))
@@ -248,7 +267,10 @@ class Plan:
         """
         failures: list[tuple[Path, str]] = []
         for change in self.changes():
+            guard = self._guards.get(change.path)
             try:
+                if guard is not None:
+                    guard[0]()
                 if not _unchanged_on_disk(change):
                     failures.append(
                         (change.path, "it changed after the preview, so it was left alone")
@@ -261,8 +283,11 @@ class Plan:
                 if change.after is None:
                     continue
                 if change.after != change.before or change.link is not None:
-                    change.path.parent.mkdir(parents=True, exist_ok=True)
-                    change.path.write_bytes(change.after)
+                    if guard is not None:
+                        guard[1](change.after)
+                    else:
+                        change.path.parent.mkdir(parents=True, exist_ok=True)
+                        change.path.write_bytes(change.after)
                 if change.mode is not None:
                     os.chmod(change.path, change.mode)
             except OSError as exc:

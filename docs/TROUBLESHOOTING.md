@@ -684,6 +684,40 @@ Error: cannot open the graph database for writing at <path> (attempt to write a 
 **Fix.** Make `.code-review-graph/` writable by the user running the command,
 or set `CRG_DATA_DIR` to a directory that is.
 
+## A file in the repository is a symlink
+
+```
+Error: refusing to use <repo>/.code-review-graph/graph.db: graph.db-wal is a symlink. Remove <repo>/.code-review-graph/graph.db-wal and retry.
+```
+
+The same refusal names `.code-review-graph` itself, `graph.db`, `memory.db`,
+or a `-wal`, `-shm` or `-journal` file next to either database. During
+`install` it reads:
+
+```
+Could not write <repo>/.mcp.json: refusing to use <repo>/.mcp.json: it is a symlink inside the repository
+Error: install could not write 1 file(s); see the messages above
+```
+
+**Cause.** A repository can commit a file or folder as a symlink that points
+anywhere on the machine, and writing through it would change a file outside
+the working tree. code-review-graph does not follow a link in its data folder,
+in the databases and the files SQLite opens beside them, or in the MCP configs
+(`.mcp.json`, `.cursor/mcp.json` and the like), `.gitignore` and
+`.code-review-graph/languages.toml` that `install` writes. `install` checks
+these when it shows its preview and again when it writes, so a path replaced
+by a link in between is reported and the other files are still written. The
+MCP tools return the same message as an error, except `recall_memories_tool`
+and `list_memories_tool`, which leave the repository's memories out, log a
+warning and still return the global ones. The editor hook (`hook-update`) prints nothing and updates
+nothing, so the graph goes stale until the link is removed.
+
+**Fix.** Look at where the link points (`ls -l <path>`). If you did not put it
+there, remove the link, not its target, and run the command again; a database
+is rebuilt by `code-review-graph build`. To keep the graph outside the
+repository on purpose, set `CRG_DATA_DIR` instead of linking
+`.code-review-graph`.
+
 ## `detect-changes` cannot read the diff
 
 `detect-changes` never reports a clean tree it could not look at. When git is

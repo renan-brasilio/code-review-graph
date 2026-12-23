@@ -59,6 +59,7 @@ from .locking import WriteLock, write_lock_path
 from .safe_paths import (
     UnsafeRepoPathError,
     check_repo_path,
+    check_sqlite_files,
     safe_mkdir,
     safe_read_text,
     safe_write_text,
@@ -1064,6 +1065,8 @@ def get_db_path(repo_root: Path, *, read_only: bool = False) -> Path:
         raise UnsafeRepoPathError(
             f"refusing to use {new_db}: it is a symlink. Remove it and rebuild."
         )
+    # Its -wal, -shm and -journal files are opened by name, like the database.
+    check_sqlite_files(new_db)
 
     if no_writes:
         legacy_db = repo_root / ".code-review-graph.db"

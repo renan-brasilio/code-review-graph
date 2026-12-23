@@ -24,7 +24,7 @@ Claude Code is one supported client among several.
 │  ┌────────────────────────────────────────────┐              │
 │  │      MCP Server (stdio or localhost HTTP)  │              │
 │  │                                            │              │
-│  │  30 MCP tools + 5 MCP prompts              │              │
+│  │  36 MCP tools + 5 MCP prompts              │              │
 │  │  ├── Core: build, postprocess, impact,     │              │
 │  │  │   query, review, search, traverse,      │              │
 │  │  │   embed, stats, docs, minimal context,  │              │
@@ -35,7 +35,9 @@ Claude Code is one supported client among several.
 │  │  │   apply_refactor, hubs, bridges, gaps,  │              │
 │  │  │   surprises, suggested questions        │              │
 │  │  ├── Wiki: generate, get_page              │              │
-│  │  └── Multi-repo: list_repos, cross_search  │              │
+│  │  ├── Multi-repo: list_repos, cross_search  │              │
+│  │  ├── Trace: pipeline, symbol context       │              │
+│  │  └── Memory: save, recall, list, forget    │              │
 │  └────────────────┬───────────────────────────┘              │
 └───────────────────┼──────────────────────────────────────────┘
                     │
@@ -76,7 +78,9 @@ All modules live in `code_review_graph/`.
 | `embeddings.py` | Embedding providers and the `embeddings` table |
 | `changes.py`, `change_details.py`, `refactor.py`, `analysis.py`, `hints.py`, `uncertainty.py`, `context_savings.py`, `context_history.py` | Change risk analysis, the `detect-changes --details` sections, refactoring helpers, hub/bridge/gap analysis, response hints, uncertainty markers, savings estimates and the opt-in savings log |
 | `tools/` | MCP tool implementations, split by domain |
-| `main.py`, `prompts.py` | FastMCP server (30 tools, 5 prompts). Tool modules load on first use |
+| `safe_paths.py` | Reads and writes for files a repository controls (the data folder, MCP configs, `.gitignore`) that refuse a symlink instead of following it, checked again when an install plan is applied; refuses a database whose `-wal`, `-shm` or `-journal` file is a symlink |
+| `agent_memory.py` | The memory tools' stores: `memory.db` in the repository's data folder and `global_memory.db` under the home folder |
+| `main.py`, `prompts.py` | FastMCP server (36 tools, 5 prompts). Tool modules load on first use |
 | `multi_worktree.py` | `serve --multi-worktree`: one child server per linked Git worktree |
 | `cli.py`, `daemon.py`, `daemon_cli.py`, `errors.py`, `stdio.py` | CLI, the multi-repo watch daemon, one-line CLI errors and text-stream setup |
 | `doctor.py` | The read-only `doctor` command: every copy on PATH, the version each MCP entry and hook runs, the graph's schema and freshness. It never runs a program inside the repository |

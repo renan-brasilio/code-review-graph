@@ -62,6 +62,7 @@ from .migrations import (
     run_migrations,
     target_resolution_expr,
 )
+from .safe_paths import check_sqlite_sidecars
 
 logger = logging.getLogger(__name__)
 
@@ -1232,6 +1233,9 @@ class GraphStore:
     ) -> None:
         self.db_path = Path(db_path)
         self.read_only = read_only_requested() if read_only is None else read_only
+        # SQLite opens -wal, -shm and -journal next to the database by name; a
+        # link there is refused before anything is opened (see safe_paths).
+        check_sqlite_sidecars(self.db_path)
         conn: sqlite3.Connection | None = None
         try:
             if self.read_only:

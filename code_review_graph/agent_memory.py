@@ -34,7 +34,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .embeddings import _cosine_similarity, _decode_vector, _encode_vector, get_provider
-from .safe_paths import UnsafeRepoPathError, check_repo_path, safe_mkdir
+from .safe_paths import (
+    UnsafeRepoPathError,
+    check_repo_path,
+    check_sqlite_files,
+    safe_mkdir,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,17 +74,26 @@ def _checked_repo_memory_path(repo_root: Path) -> Path:
     A repository can commit ``.code-review-graph`` or
     ``.code-review-graph/memory.db`` as a symlink (e.g. to the global
     store); following it would leak repo-scope saves into another store.
+    The same goes for the ``-wal``, ``-shm`` and ``-journal`` files SQLite
+    opens next to it, which could point at any file of the user's.
 
     Raises:
         UnsafeRepoPathError: when any component below *repo_root* is a
-            symlink or the path escapes the repository.
+            symlink, a SQLite sidecar file is one, or the path escapes the
+            repository.
     """
     try:
-        return check_repo_path(Path(repo_root), repo_memory_path(repo_root))
+        checked = check_repo_path(Path(repo_root), repo_memory_path(repo_root))
     except UnsafeRepoPathError as exc:
         raise UnsafeRepoPathError(
             f"repo memory store refused: {exc}. Remove the symlink and retry."
         ) from exc
+    try:
+        check_sqlite_files(checked)
+    except UnsafeRepoPathError as exc:
+        # Its message already names the file to remove.
+        raise UnsafeRepoPathError(f"repo memory store refused: {exc}") from exc
+    return checked
 
 
 def _db_path_for_scope(scope: str, repo_root: Optional[Path]) -> Path:
@@ -94,6 +108,7 @@ def _connect(db_path: Path, repo_root: Optional[Path] = None) -> sqlite3.Connect
     if repo_root is not None:
         safe_mkdir(Path(repo_root), db_path.parent)
         check_repo_path(Path(repo_root), db_path)
+        check_sqlite_files(db_path)
     else:
         db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False)

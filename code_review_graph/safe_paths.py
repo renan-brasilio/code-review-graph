@@ -22,7 +22,14 @@ Writes go to a temporary file in the same directory followed by
 
 While ``install`` is planning (see :mod:`install_plan`), a validated read or
 write goes through the plan instead of the disk, so ``install --dry-run``
-still writes nothing and a real install writes what it showed.
+still writes nothing and a real install writes what it showed. The plan is
+written later, after the install's question is answered, so each planned
+write is registered with :meth:`install_plan.Plan.guard`: the path is
+validated again at that point and written the same atomic way.
+
+SQLite opens ``-wal``, ``-shm`` and ``-journal`` files next to a database by
+name. :func:`check_sqlite_files` refuses a database when it, or one of those,
+is a symlink.
 """
 
 from __future__ import annotations
@@ -36,9 +43,16 @@ from pathlib import Path
 from . import install_plan
 from .errors import CodeReviewGraphError
 
+#: The files SQLite opens next to ``<name>``: ``<name>-wal`` and ``<name>-shm``
+#: in WAL mode, ``<name>-journal`` otherwise.
+SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
+
 __all__ = [
+    "SQLITE_SIDECAR_SUFFIXES",
     "UnsafeRepoPathError",
     "check_repo_path",
+    "check_sqlite_files",
+    "check_sqlite_sidecars",
     "safe_mkdir",
     "safe_read_text",
     "safe_write_text",
@@ -109,6 +123,46 @@ def check_repo_path(repo_root: Path, target: Path) -> Path:
     return current
 
 
+def check_sqlite_files(db_path: str | os.PathLike[str]) -> None:
+    """Refuse a SQLite database when it, or a file SQLite opens beside it, is a symlink.
+
+    A repository can commit ``graph.db-wal`` or ``memory.db-journal`` as a
+    link to a file of the user's. A current SQLite will not open a link
+    there and fails with a bare "unable to open database file"; an older one
+    follows it and writes journal or WAL frames into the file it points to.
+    Checking first gives one clear refusal on both, before anything is opened.
+
+    Raises:
+        UnsafeRepoPathError: naming the first link found.
+    """
+    db = Path(db_path)
+    if db.is_symlink():
+        raise UnsafeRepoPathError(
+            f"refusing to use {db}: it is a symlink. Remove it and retry."
+        )
+    check_sqlite_sidecars(db)
+
+
+def check_sqlite_sidecars(db_path: str | os.PathLike[str]) -> None:
+    """Refuse a SQLite database when a file SQLite opens beside it is a symlink.
+
+    The half of :func:`check_sqlite_files` that holds for any database,
+    wherever its folder is: nothing legitimate links a ``-wal``, ``-shm`` or
+    ``-journal`` file. The stores call it before they open a connection.
+
+    Raises:
+        UnsafeRepoPathError: naming the first link found.
+    """
+    db = Path(db_path)
+    for suffix in SQLITE_SIDECAR_SUFFIXES:
+        sidecar = db.with_name(db.name + suffix)
+        if sidecar.is_symlink():
+            raise UnsafeRepoPathError(
+                f"refusing to use {db}: {sidecar.name} is a symlink. "
+                f"Remove {sidecar} and retry."
+            )
+
+
 def safe_mkdir(repo_root: Path, target: Path) -> Path:
     """Create directory *target* (and missing parents) inside *repo_root*.
 
@@ -164,11 +218,27 @@ def safe_write_text(repo_root: Path, target: Path, content: str, *,
     is written to a temp file in the destination directory and moved into
     place with ``os.replace`` (which never follows a symlink at the leaf).
     An existing file's permission bits are preserved; new files get 0644.
+
+    While ``install`` is planning, the write is held in the plan and made the
+    same way when the plan is applied, after the path is validated again.
     """
     checked = check_repo_path(repo_root, target)
-    if install_plan.active() is not None:
+    plan = install_plan.active()
+    if plan is not None:
         install_plan.write_text(checked, content, encoding=encoding)
+        plan.guard(
+            checked,
+            check=lambda: check_repo_path(repo_root, checked),
+            writer=lambda data: _replace_file(repo_root, checked, data),
+        )
         return checked
+    _replace_file(repo_root, checked, content.encode(encoding))
+    return checked
+
+
+def _replace_file(repo_root: Path, checked: Path, data: bytes) -> None:
+    """Put *data* at the validated path *checked* without following a link."""
+    check_repo_path(repo_root, checked)
     root_resolved = Path(repo_root).resolve()
     if checked.parent != root_resolved:
         safe_mkdir(repo_root, checked.parent)
@@ -184,7 +254,7 @@ def safe_write_text(repo_root: Path, target: Path, content: str, *,
     )
     try:
         with os.fdopen(fd, "wb") as fh:
-            fh.write(content.encode(encoding))
+            fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
         os.chmod(tmp_name, mode)
@@ -198,7 +268,6 @@ def safe_write_text(repo_root: Path, target: Path, content: str, *,
         except OSError:
             pass
         raise
-    return checked
 
 
 def warn_refused(exc: BaseException, what: str = "write") -> None:

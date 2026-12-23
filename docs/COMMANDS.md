@@ -5,7 +5,7 @@
   - [Notes](#notes)
 - [Standalone daemon CLI (`crg-daemon`)](#standalone-daemon-cli-crg-daemon)
 - [MCP tools](#mcp-tools)
-  - [All 30 tools](#all-30-tools)
+  - [All 36 tools](#all-36-tools)
 - [Result bounds](#result-bounds)
 - [MCP prompts](#mcp-prompts-5-workflow-templates)
 - [Skills and slash commands](#skills-and-slash-commands)
@@ -466,7 +466,7 @@ watchers. No tmux or screen is needed.
 
 ## MCP Tools
 
-### All 30 tools
+### All 36 tools
 
 Your assistant uses these once the graph is built. Each is described in full below.
 
@@ -502,6 +502,12 @@ Your assistant uses these once the graph is built. Each is described in full bel
 | `get_wiki_page_tool` | One wiki page |
 | `list_repos_tool` | Registered repositories |
 | `cross_repo_search_tool` | Search registered repositories; `repos` picks some of them |
+| `trace_pipeline_tool` | A trigger or handler pipeline end to end in one call, with source if you ask |
+| `trace_symbol_context_tool` | Callers and callees of one class or method, with source if you ask |
+| `save_memory_tool` | Save a fact or preference, for this repository or for every repository |
+| `recall_memories_tool` | Saved memories that match a query, or the most recent |
+| `list_memories_tool` | Every saved memory |
+| `forget_memory_tool` | Delete one saved memory |
 
 The server also offers 5 [prompts](#mcp-prompts-5-workflow-templates):
 `review_changes`, `architecture_map`, `debug_issue`, `onboard_developer` and
@@ -534,10 +540,12 @@ as given: the escaped form still finds its node in `query_graph_tool` and in
 `refactor_tool` renames. Source snippets and file paths keep the text as
 stored.
 
-Every tool carries `readOnlyHint: true` except the five that write:
+Every tool carries `readOnlyHint: true` except the seven that write:
 `build_or_update_graph_tool`, `run_postprocess_tool`, `embed_graph_tool`,
-`apply_refactor_tool` and `generate_wiki_tool`. A client can use the hint to
-skip its approval prompt for the read-only ones.
+`apply_refactor_tool`, `generate_wiki_tool`, `forget_memory_tool` and
+`save_memory_tool`. The last one only adds a memory, so it alone carries
+`destructiveHint: false`. A client can use the hint to skip its approval
+prompt for the read-only ones.
 
 Where a tool takes `base`, a local or remote branch ref (for example
 `origin/main`) resolves to its merge base with `HEAD`, so the diff covers only
@@ -1039,7 +1047,39 @@ are capped at 20 entries; `unknown_total` / `ambiguous_total` and
 `unknown_truncated` / `ambiguous_truncated` report the real counts, and the
 summary reports the counts rather than echoing the names.
 
+### Trace Tools
+
+#### `trace_pipeline_tool`
+```
+task: str = ""               # The question; class and trigger names are taken from it
+anchor: str = ""             # A class or method to start from; overrides `task`
+include_source: bool = False # Add trimmed source snippets for the steps
+max_steps: int = 8
+max_source_files: int = 4    # Snippet files when include_source=True
+max_lines_per_file: int = 40
+repo_root: str | None
+detail_level: str = "minimal"  # or "standard"
+```
+One call for "how does X work?". Name the classes, triggers or objects in
+`task`: matching is by name, so a sentence without them finds little. When the
+answer is `status: ok` with `source_snippets`, answer from them.
+
+#### `trace_symbol_context_tool`
+```
+target: str                  # Class or method name
+include_source: bool = False # Add trimmed source snippets for the key nodes
+max_source_files: int = 4
+max_lines_per_file: int = 40
+repo_root: str | None
+detail_level: str = "minimal"  # or "standard"
+```
+The callers and callees of one symbol, for a follow-up on a single class after
+`trace_pipeline_tool`. Both tools are described with the Salesforce recipes in
+[SALESFORCE.md](SALESFORCE.md#agent-query-recipes).
+
 ### Agent Memory Tools
+
+The stores, scopes and ranking are described in [MEMORY.md](MEMORY.md).
 
 #### `save_memory_tool`
 ```

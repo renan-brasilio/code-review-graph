@@ -1,7 +1,7 @@
 # Documentation Index
 
 - [USAGE.md](USAGE.md): install, configure, and use the CLI and MCP tools; uninstall, upgrading, environment variables, embedding providers, tool filtering, the multi-repo daemon, Docker and Podman
-- [COMMANDS.md](COMMANDS.md): reference for the CLI commands and their exit codes, the 30 MCP tools, 5 MCP prompts, and skills
+- [COMMANDS.md](COMMANDS.md): reference for the CLI commands and their exit codes, the 36 MCP tools, 5 MCP prompts, and skills
 - [MEMORY.md](MEMORY.md): cross-tool persistent agent memory across MCP clients
 - [SALESFORCE.md](SALESFORCE.md): Apex, LWC/Aura and Salesforce metadata indexing
 - [FAQ.md](FAQ.md): how it compares to LSP, RAG, grep, and similar tools; when not to use it

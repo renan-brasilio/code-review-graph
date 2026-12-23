@@ -1,6 +1,6 @@
 """MCP tool definitions for the Code Review Graph server.
 
-Exposes 30 tools (each registered in main.py with a ``_tool`` suffix):
+Exposes 36 tools (each registered in main.py with a ``_tool`` suffix):
 1. build_or_update_graph  - full or incremental build
 2. get_impact_radius      - blast radius from changed files
 3. query_graph            - predefined graph queries
@@ -31,6 +31,12 @@ Exposes 30 tools (each registered in main.py with a ``_tool`` suffix):
 28. traverse_graph        - BFS/DFS traversal from best-matching node
 29. run_postprocess       - flows, communities and FTS for an existing graph
 30. get_minimal_context   - compact task-scoped entry point (call this first)
+31. trace_pipeline        - trigger/handler pipeline end to end in one call
+32. trace_symbol_context  - caller/callee map for one class or method
+33. save_memory           - save a fact or preference (repo or global scope)
+34. recall_memories       - saved memories matching a query, or the most recent
+35. list_memories         - every saved memory
+36. forget_memory         - delete one saved memory
 """
 
 from __future__ import annotations

@@ -656,7 +656,7 @@ and may charge for it.
 
 ## Tool filtering
 
-The MCP server offers 30 tools. To offer only some of them, use `--tools` or `CRG_TOOLS`:
+The MCP server offers 36 tools. To offer only some of them, use `--tools` or `CRG_TOOLS`:
 
 ```bash
 # CLI flag
@@ -680,7 +680,7 @@ config:
 }
 ```
 
-The tool names are listed in [COMMANDS.md](COMMANDS.md#all-30-tools).
+The tool names are listed in [COMMANDS.md](COMMANDS.md#all-36-tools).
 
 ## Run with Docker or Podman
 

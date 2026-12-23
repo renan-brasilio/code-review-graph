@@ -67,15 +67,15 @@ on).
 
 | Task | Tool | Example |
 |------|------|---------|
-| End-to-end handler pipeline | `trace_pipeline` | `task` + `include_source=true` |
-| Who calls a static utility method? | `query_graph` | `callers_of` on `file::Class.method` |
-| Trigger → handler chain | `query_graph` | `callees_of` on trigger qualified name |
-| End-to-end flow | `traverse_graph` | Start at utility or trigger, depth 4 |
-| Field formula lookup | `semantic_search_nodes` | Query field API name |
-| What Apex does a Salesforce Flow invoke? | `query_graph` | `callees_of` on the flow's qualified name, or filter `INVOKES` edges |
-| What object does a Flow act on? | `query_graph` | `REFERENCES` edges from the flow |
-| What LWC or Aura components call this Apex method? | `query_graph` | `callers_of` on the method — resolves `@salesforce/apex` LWC imports and Aura `component.get("c.method")` calls automatically |
-| What uses this Custom Label? | `query_graph` | `references_to` on the label name — covers both `Label.X` in Apex and `@salesforce/label/c.X` in LWC |
+| End-to-end handler pipeline | `trace_pipeline_tool` | `task` + `include_source=true` |
+| Who calls a static utility method? | `query_graph_tool` | `callers_of` on `file::Class.method` |
+| Trigger → handler chain | `query_graph_tool` | `callees_of` on trigger qualified name |
+| End-to-end flow | `traverse_graph_tool` | Start at utility or trigger, depth 4 |
+| Field formula lookup | `semantic_search_nodes_tool` | Query field API name |
+| What Apex does a Salesforce Flow invoke? | `query_graph_tool` | `callees_of` on the flow's qualified name, or filter `INVOKES` edges |
+| What object does a Flow act on? | `query_graph_tool` | `REFERENCES` edges from the flow |
+| What LWC or Aura components call this Apex method? | `query_graph_tool` | `callers_of` on the method — resolves `@salesforce/apex` LWC imports and Aura `component.get("c.method")` calls automatically |
+| What uses this Custom Label? | `query_graph_tool` | `references_to` on the label name — covers both `Label.X` in Apex and `@salesforce/label/c.X` in LWC |
 
 **Tips:**
 

@@ -14,13 +14,13 @@ When using code-review-graph MCP tools:
 4. Follow the `next_tool_suggestions` field in each response.
 5. Target: about 5 tool calls per task. Source snippets stand in for file reads.
 
-All registered tool names end in `_tool`. The 30 tools are defined in `main.py`.
+All registered tool names end in `_tool`. The 36 tools are defined in `main.py`.
 
 ## Architecture
 
 Core package `code_review_graph/` (Python 3.11+):
 
-- `main.py`: FastMCP server entry point. Registers 30 tools and 5 prompts.
+- `main.py`: FastMCP server entry point. Registers 36 tools and 5 prompts.
 - `tools/`: tool implementations by domain: `build.py`, `query.py`, `review.py`, `context.py`, `flows_tools.py`, `community_tools.py`, `refactor_tools.py`, `docs.py`, `registry_tools.py`, `analysis_tools.py`; shared helpers in `_common.py`.
 - `prompts.py`: 5 MCP prompts (review_changes, architecture_map, debug_issue, onboard_developer, pre_merge_check).
 - `cli.py`: the `code-review-graph` command. `doctor.py`: the read-only `doctor` command (every copy on PATH and its version, the version each MCP entry runs, the graph's schema and freshness, the hooks). `stdio.py`: UTF-8 output on consoles with an older encoding. `errors.py`: errors the CLI prints as one `Error:` line and MCP tools return as `status: error`. `daemon.py` and `daemon_cli.py`: the `crg-daemon` multi-repo watch daemon. `multi_worktree.py`: `serve --multi-worktree`, one child server per linked Git worktree. `hook_update.py`: the `hook-update` and `hook-status` commands, which act on the repository that holds the edited file.
@@ -34,6 +34,7 @@ Core package `code_review_graph/` (Python 3.11+):
 - `visualization.py`: D3.js HTML graph (D3 is bundled in `assets/`). `visualize_server.py`: the `visualize --serve` server, which answers only the page, its D3 copy and its `--sidecar` file, behind the loopback Host/Origin checks. `neighbourhood.py`: seeded k-hop views and the path between two symbols. `exports.py`: JSON, GraphML, Neo4j Cypher, Obsidian, SVG. `wiki.py`: Markdown wiki. `graph_diff.py`: snapshot diffing. `memory.py`: stored Q&A feedback.
 - `skills.py`: `install` (platform MCP configs, hooks, skills, instruction blocks). `install_plan.py`: every install read and write goes through it, so `install --dry-run` can show each change as a diff and a real install writes nothing before its question is answered. `codex_skill.py`: the global Codex skill under `$CODEX_HOME/skills/`. `dsh.py`: adds and removes the server row in the DeepSeek Harness patch file `$DSH_HOME/cordis.patch.yml` (default `~/.dsh/cordis.patch.yml`). `_legacy_instructions.py`: instruction blocks shipped by earlier releases. `jsonc.py`: comment-preserving JSONC tokenising and splices, shared by install and uninstall so neither flattens a commented config. `install_manifest.py`: the record of the files install wrote in the repository (`.code-review-graph/install-manifest.json`, even with `--data-dir`), which build and change discovery leave out until Git tracks them. `install_gitignore.py`: the opt-in `install --gitignore` block listing the files a run created. `uninstall.py`: reverses `install`. `enrich.py`: PreToolUse hook enrichment. `forget.py`: drops files from the graph. `registry.py`: multi-repo registry. `http_origin_guard.py`: Host/Origin checks for `serve --http`. `token_benchmark.py` and `eval/`: benchmarks. `constants.py`: shared constants.
 - `docs/LLM-OPTIMIZED-REFERENCE.md`: the reference served by `get_docs_section_tool`.
+- Added in this fork (not in upstream): `safe_paths.py` (symlink-safe reads and writes for files a repository controls, and the check on SQLite `-wal`/`-shm`/`-journal` files); `agent_memory.py` and `tools/memory_tools.py` (the four memory tools; see docs/MEMORY.md); `tools/pipeline_trace.py` and `tools/symbol_context.py` (the two trace tools); the Salesforce resolvers `apex_static_resolver.py`, `apex_trigger_resolver.py`, `apex_label_resolver.py`, `lwc_apex_resolver.py`, `aura_apex_resolver.py` and `metadata_indexer.py` (see docs/SALESFORCE.md).
 
 VS Code extension: `code-review-graph-vscode/` (TypeScript, separate `package.json` and `tsconfig.json`). Reads `.code-review-graph/graph.db` directly.
 
@@ -75,6 +76,7 @@ uv run code-review-graph --help             # full command list
 - No `eval()`, `exec()`, `pickle` or `yaml.unsafe_load()`.
 - No `shell=True` in subprocess calls.
 - `_validate_repo_root()` requires an existing directory containing `.git`, `.svn` or `.code-review-graph`, which blocks path traversal through `repo_root`. A root from a tool call may also not be the home folder (`HOME` or the account's own home), a folder above it or crg's state folder (`crg_home()`), and that state folder is not a project marker. These are matched by file identity, not spelling, so a case-changed path, a firmlink or a share path to the same folder is refused too. Only `serve --repo`, `CRG_REPO_ROOT`, the CLI's own root and the hook update may name such a folder; `serve --multi-worktree` passes that trust to its children only when it had one of those.
+- Repository content is untrusted, so a symlink in it is refused, never followed, for the data folder, `graph.db`, the repository `memory.db`, their `-wal`, `-shm` and `-journal` files, and the repository MCP configs, `.gitignore` and `languages.toml` that install writes. Read and write those through `safe_paths.py`; it registers each planned install write with `Plan.guard`, so the path is checked again when the plan is applied.
 - `get_review_context` reads source only for files Git tracks, or files the graph holds that Git does not ignore, judged by the file each path really leads to.
 - `_sanitize_name()` removes ASCII control characters, writes characters that draw nothing or change the order text is shown in (zero-width characters, direction overrides, tag characters, C1 controls) as visible `\u{...}` escapes, and caps names at 256 characters. `query_graph_tool` and `refactor_tool` read the escapes back.
 - `escH()` in `visualization.py` escapes HTML entities including quotes and backticks; `</script>` is escaped inside embedded JSON.

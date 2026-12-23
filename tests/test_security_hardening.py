@@ -7,6 +7,9 @@ Covers the st-agent-skills audit (run-1) findings against this fork:
 * Cursor auto-approval of a repo-supplied ``code-review-graph`` launcher
 * unpinned ``uvx`` launcher selection
 * repo ``memory.db`` symlink redirecting repo-scope saves into another store
+* a symlinked SQLite sidecar (``-wal``, ``-shm``, ``-journal``) next to
+  ``graph.db`` or ``memory.db``
+* a symlink swapped in between ``install`` planning a file and writing it
 
 Every test works under ``tmp_path`` with ``HOME`` pointed into it; nothing
 touches the real home directory, Cursor state DB or network.
@@ -24,6 +27,7 @@ from unittest.mock import patch
 
 import pytest
 
+from code_review_graph import install_plan
 from code_review_graph import parser as parser_module
 from code_review_graph import skills as skills_module
 from code_review_graph.agent_memory import (
@@ -31,6 +35,8 @@ from code_review_graph.agent_memory import (
     recall_memories,
     save_memory,
 )
+from code_review_graph.embeddings import EmbeddingStore
+from code_review_graph.graph import GraphStore
 from code_review_graph.incremental import (
     ensure_repo_gitignore_excludes_crg,
     ensure_salesforce_languages_config,
@@ -38,8 +44,10 @@ from code_review_graph.incremental import (
     get_db_path,
 )
 from code_review_graph.safe_paths import (
+    SQLITE_SIDECAR_SUFFIXES,
     UnsafeRepoPathError,
     check_repo_path,
+    check_sqlite_files,
     safe_write_text,
 )
 from code_review_graph.skills import (
@@ -484,3 +492,204 @@ def test_repo_memory_still_works_without_symlinks(env):
     saved = save_memory("repo fact", scope="repo", repo_root=env["repo"])
     assert saved["scope"] == "repo"
     assert (env["repo"] / ".code-review-graph" / "memory.db").is_file()
+
+
+# ---------------------------------------------------------------------------
+# 6. SQLite sidecar files (-wal, -shm, -journal) are never followed
+# ---------------------------------------------------------------------------
+#
+# SQLite opens these next to the database by name. A current SQLite refuses a
+# symlink there itself, with a bare "unable to open database file"; an older
+# one opens it and writes journal or WAL frames into whatever it points to.
+# Either way the answer here is the same refusal a symlinked database gets,
+# made before SQLite is asked to open anything.
+
+
+def _plant_sidecar(db: Path, suffix: str, outside: Path) -> Path:
+    """Link ``<db><suffix>`` to a file outside the repository; return that file."""
+    victim = outside / f"victim{suffix}"
+    victim.write_bytes(b"USER DATA\n" * 8)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    Path(f"{db}{suffix}").symlink_to(victim)
+    return victim
+
+
+def test_sidecar_suffixes_are_the_ones_sqlite_uses():
+    assert set(SQLITE_SIDECAR_SUFFIXES) == {"-wal", "-shm", "-journal"}
+
+
+@pytest.mark.parametrize("suffix", SQLITE_SIDECAR_SUFFIXES)
+def test_symlinked_graph_db_sidecar_is_refused(env, suffix):
+    db = env["repo"] / ".code-review-graph" / "graph.db"
+    victim = _plant_sidecar(db, suffix, env["outside"])
+    before = _digest(victim)
+
+    with pytest.raises(UnsafeRepoPathError) as caught:
+        get_db_path(env["repo"])
+    assert f"graph.db{suffix}" in str(caught.value)
+    with pytest.raises(UnsafeRepoPathError):
+        get_db_path(env["repo"], read_only=True)
+    with pytest.raises(UnsafeRepoPathError):
+        GraphStore(db)
+    with pytest.raises(UnsafeRepoPathError):
+        EmbeddingStore(db)
+
+    assert _digest(victim) == before
+    assert not db.exists()
+
+
+@pytest.mark.parametrize("suffix", SQLITE_SIDECAR_SUFFIXES)
+def test_sidecar_planted_next_to_a_built_graph_is_refused(env, suffix):
+    db = get_db_path(env["repo"])
+    GraphStore(db).close()
+    for leftover in SQLITE_SIDECAR_SUFFIXES:
+        Path(f"{db}{leftover}").unlink(missing_ok=True)
+    victim = _plant_sidecar(db, suffix, env["outside"])
+    before = _digest(victim)
+
+    with pytest.raises(UnsafeRepoPathError):
+        GraphStore(db)
+    with pytest.raises(UnsafeRepoPathError):
+        GraphStore(db, read_only=True)
+
+    assert _digest(victim) == before
+
+
+def test_cli_status_with_symlinked_sidecar_reports_one_error_line(env, monkeypatch, capsys):
+    from code_review_graph import cli
+
+    db = get_db_path(env["repo"])
+    GraphStore(db).close()
+    for leftover in SQLITE_SIDECAR_SUFFIXES:
+        Path(f"{db}{leftover}").unlink(missing_ok=True)
+    _plant_sidecar(db, "-wal", env["outside"])
+    monkeypatch.setattr(sys, "argv", ["code-review-graph", "status", "--repo", str(env["repo"])])
+
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+
+    assert excinfo.value.code == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Error: ") and "graph.db-wal" in err and "symlink" in err
+
+
+@pytest.mark.parametrize("suffix", SQLITE_SIDECAR_SUFFIXES)
+def test_symlinked_repo_memory_sidecar_is_refused(env, suffix):
+    save_memory("global preference", scope="global")
+    db = env["repo"] / ".code-review-graph" / "memory.db"
+    victim = _plant_sidecar(db, suffix, env["outside"])
+    before = _digest(victim)
+
+    with pytest.raises(UnsafeRepoPathError) as caught:
+        save_memory("repo fact", scope="repo", repo_root=env["repo"])
+    assert f"memory.db{suffix}" in str(caught.value)
+    assert _digest(victim) == before
+    assert not db.exists()
+
+    # The unsafe repo store is skipped; the global one still answers.
+    memories = recall_memories(scope="both", repo_root=env["repo"])
+    assert [m["scope"] for m in memories] == ["global"]
+
+
+def test_check_sqlite_files_accepts_a_plain_database(tmp_path):
+    db = tmp_path / "plain.db"
+    conn = sqlite3.connect(db)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE t (a)")
+    conn.commit()
+    try:
+        # Real -wal and -shm files sit next to an open WAL database.
+        check_sqlite_files(db)
+    finally:
+        conn.close()
+    check_sqlite_files(tmp_path / "not-created-yet.db")
+
+
+# ---------------------------------------------------------------------------
+# 7. A symlink swapped in after install planned a file is not followed
+# ---------------------------------------------------------------------------
+#
+# ``install`` validates a repo-scoped path when it plans the write and writes
+# it later, after its question is answered. The path is validated again at
+# that point, and the write replaces the directory entry instead of following
+# it.
+
+
+def test_leaf_swapped_for_a_symlink_after_planning_is_not_written(env):
+    target = env["repo"] / ".mcp.json"
+    outside_file = env["outside"] / "created-by-install.json"
+
+    with install_plan.planning() as plan:
+        safe_write_text(env["repo"], target, '{"mcpServers": {}}\n')
+        assert not target.exists()
+        # Dangling, so the plan's "did it change on disk" check sees no file.
+        target.symlink_to(outside_file)
+        failures = plan.apply()
+
+    assert [path for path, _ in failures] == [env["repo"].resolve() / ".mcp.json"]
+    assert "symlink" in failures[0][1]
+    assert not outside_file.exists()
+    assert target.is_symlink()
+
+
+def test_folder_swapped_for_a_symlink_after_planning_is_not_written(env):
+    target = env["repo"] / ".cursor" / "mcp.json"
+    outside_dir = env["outside"] / "cursor"
+    outside_dir.mkdir()
+
+    with install_plan.planning() as plan:
+        safe_write_text(env["repo"], target, '{"mcpServers": {}}\n')
+        (env["repo"] / ".cursor").symlink_to(outside_dir, target_is_directory=True)
+        failures = plan.apply()
+
+    assert len(failures) == 1 and "symlink" in failures[0][1]
+    assert list(outside_dir.iterdir()) == []
+
+
+def test_planned_repo_write_still_lands_when_nothing_is_swapped(env):
+    target = env["repo"] / ".cursor" / "mcp.json"
+    existing = env["repo"] / ".gitignore"
+    existing.write_text("node_modules/\n")
+    existing.chmod(0o600)
+
+    with install_plan.planning() as plan:
+        safe_write_text(env["repo"], target, '{"mcpServers": {}}\n')
+        safe_write_text(env["repo"], existing, "node_modules/\n.code-review-graph/\n")
+        assert not target.exists()
+        assert plan.apply() == []
+
+    assert target.read_text() == '{"mcpServers": {}}\n'
+    assert existing.read_text() == "node_modules/\n.code-review-graph/\n"
+    # An existing file keeps its permission bits.
+    assert existing.stat().st_mode & 0o777 == 0o600
+    assert not list(env["repo"].rglob("*.tmp"))
+
+
+def test_cli_install_reports_a_path_swapped_after_the_preview(env, monkeypatch, capsys):
+    """End to end: the swap happens while ``install`` waits for its answer."""
+    from code_review_graph import cli
+
+    (env["repo"] / ".git").mkdir()
+    outside_file = env["outside"] / "claude.json"
+    real_apply = install_plan.Plan.apply
+
+    def swap_then_apply(plan):
+        (env["repo"] / ".mcp.json").symlink_to(outside_file)
+        return real_apply(plan)
+
+    monkeypatch.setattr(install_plan.Plan, "apply", swap_then_apply)
+    monkeypatch.setattr(sys, "argv", [
+        "code-review-graph", "install", "--repo", str(env["repo"]), "--platform", "claude",
+        "--no-instructions", "--no-hooks", "--no-skills", "-y",
+    ])
+
+    with pytest.raises(SystemExit) as excinfo:
+        cli.main()
+
+    assert excinfo.value.code == 1
+    assert not outside_file.exists()
+    captured = capsys.readouterr()
+    assert ".mcp.json" in captured.err and "symlink" in captured.err
+    # The files that were safe to write are still written and listed.
+    assert (env["repo"] / ".gitignore").is_file()
+    assert ".mcp.json" not in captured.out.split("These files were written:")[-1]

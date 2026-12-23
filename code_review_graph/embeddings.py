@@ -33,6 +33,7 @@ from . import __version__ as _crg_version
 from .constants import release_os_memory
 from .errors import EmbeddingModelError
 from .graph import GraphNode, GraphStore, node_to_dict
+from .safe_paths import check_sqlite_sidecars
 
 logger = logging.getLogger(__name__)
 
@@ -1360,6 +1361,9 @@ class EmbeddingStore:
         provider: str | None = None,
         model: str | None = None,
     ) -> None:
+        # Before a provider is loaded or SQLite opens anything: a linked
+        # -wal, -shm or -journal file is refused (see safe_paths).
+        check_sqlite_sidecars(db_path)
         self.provider = get_provider(provider, model=model)
         self.available = self.provider is not None
         self.db_path = Path(db_path)
